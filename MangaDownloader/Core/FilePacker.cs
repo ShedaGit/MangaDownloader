@@ -13,7 +13,7 @@ namespace MangaDownloader.Core
             };
         }
 
-        public List<PackedFile> Pack(List<FormattedImage> formatedImages, IProgress<ProgressInfo>? progress = null)
+        public IReadOnlyList<PackedFile> Pack(IReadOnlyList<FormattedImage> formatedImages, IProgress<ProgressInfo>? progress = null)
         {
             List<PackedFile> result = [];
 
