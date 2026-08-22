@@ -5,7 +5,8 @@ namespace MangaDownloader.Core
 {
     public sealed class ImageConverter
     {
-        const int JpegQuality = 90;
+        const int _JpegQuality = 90;
+        readonly int _MaxConcurrency;
 
         static readonly HashSet<ImageFormat> _formatsToConvert =
         [
@@ -14,19 +15,49 @@ namespace MangaDownloader.Core
             // ImageFormat.Webp,
         ];
 
-        public List<FormattedImage> ConvertToFormatedJpeg(IReadOnlyList<DownloadedPage> pages, IProgress<ProgressInfo>? progress = null)
+        public ImageConverter(int maxConcurrency = 2)
         {
-            List<FormattedImage> result = [];
+            _MaxConcurrency = maxConcurrency;
+        }
 
-            int counter = 0;
-            foreach (var page in pages)
+        public async Task<IReadOnlyList<FormattedImage>> ConvertAsync(
+            IReadOnlyList<DownloadedPage> pages,
+            IProgress<ProgressInfo>? progress = null,
+            CancellationToken cancellationToken = default)
+        {
+            var result = new FormattedImage[pages.Count];
+
+            using var semaphore = new SemaphoreSlim(_MaxConcurrency);
+
+            var completed = 0;
+
+            var tasks = pages.Select(async (page, index) =>
             {
-                var formattedImage = ConvertToFormatedJpeg(page.Data);
-                formattedImage.Page = page.Page;
-                result.Add(formattedImage);
-                counter++;
-                progress?.Report(new ProgressInfo(counter, pages.Count));
-            }
+                await semaphore.WaitAsync(cancellationToken);
+
+                try
+                {
+                    var formattedImage = ConvertToFormatedJpeg(page.Data);
+
+                    formattedImage.Page = page.Page;
+
+                    result[index] = formattedImage;
+
+                    var current =
+                        Interlocked.Increment(ref completed);
+
+                    progress?.Report(
+                        new ProgressInfo(
+                            current,
+                            pages.Count));
+                }
+                finally
+                {
+                    semaphore.Release();
+                }
+            });
+
+            await Task.WhenAll(tasks);
 
             return result;
         }
@@ -59,7 +90,7 @@ namespace MangaDownloader.Core
                 }
 
                 image.Format = MagickFormat.Jpeg;
-                image.Quality = JpegQuality;
+                image.Quality = _JpegQuality;
 
                 return new FormattedImage
                 {

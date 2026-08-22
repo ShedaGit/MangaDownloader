@@ -24,7 +24,7 @@ namespace MangaDownloader
 
             var chapters = await client.GetChaptersAsync(url);
 
-            var firstChapter = chapters[0];
+            var firstChapter = chapters[5];
 
             var content = await client.GetChapterAsync(
                 url,
@@ -66,9 +66,9 @@ namespace MangaDownloader
                 consoleProgress.Report("Converting", p.Current, p.Total);
             });
 
-            var converter = new ImageConverter();
+            var converter = new ImageConverter(maxConcurrency: 4);
 
-            var convertedFiles = converter.ConvertToFormatedJpeg(files, convertProgress);
+            var convertedFiles = await converter.ConvertAsync(files, convertProgress);
 
             consoleProgress.Reset();
             var packingProgress = new Progress<ProgressInfo>(p =>
