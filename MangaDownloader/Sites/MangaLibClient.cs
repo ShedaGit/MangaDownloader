@@ -5,10 +5,10 @@ using MangaDownloader.Models;
 
 public sealed class MangaLibClient
 {
-    private const string ApiBaseUrl = "https://api2.mangalib.me/api";
-    private const string ImageServer = "https://img2.imglib.info";
+    const string ApiBaseUrl = "https://api2.mangalib.me/api";
+    const string ImageServer = "https://img2.imglib.info";
 
-    private readonly HttpClient _httpClient;
+    readonly HttpClient _httpClient;
 
     public MangaLibClient(HttpClient httpClient)
     {
@@ -143,9 +143,9 @@ public sealed class MangaLibClient
         };
     }
 
-    private HttpRequestMessage CreateRequest(
-        string url,
-        string referer)
+    HttpRequestMessage CreateRequest(
+       string url,
+       string referer)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, url);
 
@@ -154,7 +154,7 @@ public sealed class MangaLibClient
         return request;
     }
 
-    private static string GetSeriesSlug(string url)
+    static string GetSeriesSlug(string url)
     {
         var match = Regex.Match(
             url,
@@ -171,7 +171,7 @@ public sealed class MangaLibClient
         return match.Groups[1].Value;
     }
 
-    private static string SanitizeTitle(string title)
+    static string SanitizeTitle(string title)
     {
         var invalidChars = Path.GetInvalidFileNameChars();
 

@@ -4,9 +4,9 @@ namespace MangaDownloader.Core
 {
     public sealed class ChapterDownloader
     {
-        private readonly HttpClient _httpClient;
-        private readonly int _maxConcurrency;
-        private readonly int _retries;
+        readonly HttpClient _httpClient;
+        readonly int _maxConcurrency;
+        readonly int _retries;
 
         public ChapterDownloader(
             HttpClient httpClient,
@@ -75,7 +75,7 @@ namespace MangaDownloader.Core
             return result;
         }
 
-        private async Task<byte[]> DownloadPageAsync(
+        async Task<byte[]> DownloadPageAsync(
             string url,
             string referer,
             CancellationToken cancellationToken)

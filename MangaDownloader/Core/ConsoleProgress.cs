@@ -2,9 +2,9 @@
 {
     public sealed class ConsoleProgress
     {
-        private readonly object _lock = new();
+        readonly object _lock = new();
 
-        private int _current;
+        int _current;
 
         public void Reset()
         {
