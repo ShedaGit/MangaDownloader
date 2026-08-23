@@ -47,7 +47,7 @@ namespace MangaDownloader.Models
         public int Id { get; set; }
 
         [JsonPropertyName("branch_id")]
-        public int BranchId { get; set; }
+        public int? BranchId { get; set; }
 
         [JsonPropertyName("created_at")]
         public DateTime CreatedAt { get; set; }
@@ -104,7 +104,7 @@ namespace MangaDownloader.Models
         public string Slug { get; set; } = "";
 
         [JsonPropertyName("branch_id")]
-        public int BranchId { get; set; }
+        public int? BranchId { get; set; }
 
         [JsonPropertyName("manga_id")]
         public int MangaId { get; set; }

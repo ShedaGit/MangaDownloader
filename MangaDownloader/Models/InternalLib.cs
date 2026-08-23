@@ -20,7 +20,7 @@
     {
         public int Id { get; init; }
 
-        public int BranchId { get; init; }
+        public int? BranchId { get; init; }
 
         public IReadOnlyList<MangaTeam> Teams { get; init; } = [];
     }

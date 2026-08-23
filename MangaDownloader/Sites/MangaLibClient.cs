@@ -222,8 +222,10 @@ namespace MangaDownloader.Sites
             var url =
                 $"{_ApiBaseUrl}/manga/{Uri.EscapeDataString(slug)}/chapter" +
                 $"?number={Uri.EscapeDataString(chapter.NumberRaw)}" +
-                $"&volume={Uri.EscapeDataString(chapter.Volume)}" +
-                $"&branch_id={branch.BranchId}";
+                $"&volume={Uri.EscapeDataString(chapter.Volume)}";
+
+            if (branch.BranchId is not null)
+                url += $"&branch_id={branch.BranchId}";
 
             using var request = new HttpRequestMessage(
                 HttpMethod.Get,
@@ -253,10 +255,15 @@ namespace MangaDownloader.Sites
                 })
                 .ToList();
 
+            var translators = string.Join(" | ", branch.Teams.Select(team => team.Name));
+
+            if (TranslationSelector.IsUnknownTranslators(translators))
+                translators = null;
+
             return new MangaLibChapterContent
             {
                 Title = chapter.Title,
-                Translators = string.Join(" + ", branch.Teams.Select(team => team.Name)),
+                Translators = translators,
                 Number = chapter.Number,
                 Language = "ru",
                 Pages = pages
