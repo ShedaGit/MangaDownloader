@@ -1,6 +1,7 @@
 ﻿using System.Text;
 using MangaDownloader.Core;
 using MangaDownloader.Models;
+using MangaDownloader.Sites;
 
 namespace MangaDownloader
 {
@@ -16,6 +17,7 @@ namespace MangaDownloader
             var client = new MangaLibClient(httpClient);
 
             const string url =
+                //"https://mangalib.me/ru/manga/1283--fire-punch";
                 "https://mangalib.me/ru/manga/7965--chainsaw-man";
 
             var title = await client.GetTitleAsync(url);
@@ -23,12 +25,20 @@ namespace MangaDownloader
             Console.WriteLine(title);
 
             var chapters = await client.GetChaptersAsync(url);
+            var chapters2 = await client.GetChaptersV2Async(url);
 
-            var firstChapter = chapters[5];
-
+            var firstChapter = chapters[0];
             var content = await client.GetChapterAsync(
                 url,
                 firstChapter);
+
+            var firstChapter2 = chapters2[0];
+            var content2 = await client.GetChapterV2Async(
+                url,
+                firstChapter,
+                firstChapter2.Branches[1]);
+
+            Console.WriteLine($"{firstChapter.Title} {firstChapter.Volume}-{firstChapter.Number}");
 
             var downloader = new ChapterDownloader(
                 httpClient,
@@ -78,8 +88,12 @@ namespace MangaDownloader
 
             var packedFiles = filePacker.Pack(convertedFiles, packingProgress);
 
+            var translators = content.Translators is null
+                ? string.Empty
+                : $" ({content.Translators})";
+
             var outputPath =
-                $"{content.Title} - {content.Number:0.###}.cbz";
+                $"{content.Title} - {content.Number:0.###}{translators}.cbz";
 
             outputPath = Path.Combine(@"C:\Users\Daniel\Downloads\test", outputPath);
 
