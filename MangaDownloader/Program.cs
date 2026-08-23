@@ -17,6 +17,7 @@ namespace MangaDownloader
             var client = new MangaLibClient(httpClient);
 
             const string url =
+                //"https://mangalib.me/ru/manga/706--onepunchman";
                 "https://mangalib.me/ru/manga/7965--chainsaw-man";
 
             var title = await client.GetTitleAsync(url);
@@ -26,10 +27,14 @@ namespace MangaDownloader
             var chapters = await client.GetChaptersV2Async(url);
 
             var firstChapter = chapters[0];
+
+            var branches = TranslationSelector.SelectTeam(firstChapter.Branches);
+
             var content = await client.GetChapterV2Async(
                 url,
                 firstChapter,
-                firstChapter.Branches[1]);
+                branches[0]);
+                //firstChapter.Branches[1]);
 
             Console.WriteLine($"{firstChapter.Title} {firstChapter.Volume}-{firstChapter.Number}");
 
