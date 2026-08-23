@@ -6,135 +6,137 @@ using MangaDownloader.Models;
 
 namespace MangaDownloader.Sites
 {
-public sealed class MangaLibClient
-{
+    public sealed class MangaLibClient
+    {
         const string _ApiBaseUrl =
             "https://api2.mangalib.me/api";
-        //"https://api.cdnlibs.org/api";
+            //"https://api.cdnlibs.org/api";
         const string _ImageServer = "https://img2.imglib.info";
+        readonly string _Token =
+            "";
 
-    readonly HttpClient _httpClient;
+        readonly HttpClient _httpClient;
 
-    public MangaLibClient(HttpClient httpClient)
-    {
-        _httpClient = httpClient;
-    }
-
-    public async Task<string> GetTitleAsync(
-        string mangaUrl,
-        CancellationToken cancellationToken = default)
-    {
-        var slug = GetSeriesSlug(mangaUrl);
-
-        using var request = CreateRequest(
-                $"{_ApiBaseUrl}/manga/{Uri.EscapeDataString(slug)}",
-            mangaUrl);
-
-        var response = await _httpClient.SendAsync(
-            request,
-            cancellationToken);
-
-        response.EnsureSuccessStatusCode();
-
-        var feed = await response.Content.ReadFromJsonAsync<MangaResponse>(
-            cancellationToken);
-
-        if (feed?.Data is null)
-            throw new InvalidOperationException("Invalid MangaLib response.");
-
-        var title = !string.IsNullOrWhiteSpace(feed.Data.RusName)
-            ? feed.Data.RusName
-            : feed.Data.Name;
-
-        if (string.IsNullOrWhiteSpace(title))
-            throw new InvalidOperationException("Manga title is empty.");
-
-        return SanitizeTitle(title);
-    }
-
-    public async Task<IReadOnlyList<MangaLibChapter>> GetChaptersAsync(
-        string mangaUrl,
-        CancellationToken cancellationToken = default)
-    {
-        var slug = GetSeriesSlug(mangaUrl);
-
-        using var request = CreateRequest(
-                $"{_ApiBaseUrl}/manga/{Uri.EscapeDataString(slug)}/chapters",
-            mangaUrl);
-
-        var response = await _httpClient.SendAsync(
-            request,
-            cancellationToken);
-
-        response.EnsureSuccessStatusCode();
-
-        var feed = await response.Content.ReadFromJsonAsync<
-            MangaLibChaptersResponse>(
-            cancellationToken);
-
-        if (feed?.Data is null)
-            throw new InvalidOperationException(
-                "Invalid MangaLib chapters response.");
-
-        var result = new List<MangaLibChapter>();
-
-        foreach (var chapter in feed.Data)
+        public MangaLibClient(HttpClient httpClient)
         {
-            if (!double.TryParse(
-                    chapter.Number,
-                    NumberStyles.Float,
-                    CultureInfo.InvariantCulture,
-                    out var number))
-            {
-                //TODO?
-                continue;
-            }
-
-            result.Add(new MangaLibChapter
-            {
-                Number = number,
-                NumberRaw = chapter.Number,
-                Volume = chapter.Volume,
-                Title = chapter.Name,
-                Language = "ru"
-            });
+            _httpClient = httpClient;
         }
 
-        return result;
-    }
+        public async Task<string> GetTitleAsync(
+            string mangaUrl,
+            CancellationToken cancellationToken = default)
+        {
+            var slug = GetSeriesSlug(mangaUrl);
 
-    public async Task<MangaLibChapterContent> GetChapterAsync(
-        string mangaUrl,
-        MangaLibChapter chapter,
-        CancellationToken cancellationToken = default)
-    {
-        var slug = GetSeriesSlug(mangaUrl);
+            using var request = CreateRequest(
+                $"{_ApiBaseUrl}/manga/{Uri.EscapeDataString(slug)}",
+                mangaUrl);
 
-        var url =
-                $"{_ApiBaseUrl}/manga/{Uri.EscapeDataString(slug)}/chapter" +
-            $"?number={Uri.EscapeDataString(chapter.NumberRaw)}" +
-            $"&volume={Uri.EscapeDataString(chapter.Volume)}";
+            var response = await _httpClient.SendAsync(
+                request,
+                cancellationToken);
 
-        using var request = CreateRequest(url, mangaUrl);
+            response.EnsureSuccessStatusCode();
 
-        var response = await _httpClient.SendAsync(
-            request,
-            cancellationToken);
+            var feed = await response.Content.ReadFromJsonAsync<MangaResponse>(
+                cancellationToken);
 
-        response.EnsureSuccessStatusCode();
+            if (feed?.Data is null)
+                throw new InvalidOperationException("Invalid MangaLib response.");
 
-        var feed = await response.Content.ReadFromJsonAsync<
-            MangaLibChapterResponse>(
-            cancellationToken);
+            var title = !string.IsNullOrWhiteSpace(feed.Data.RusName)
+                ? feed.Data.RusName
+                : feed.Data.Name;
 
-        if (feed?.Data?.Pages is null)
-            throw new InvalidOperationException(
-                "Invalid MangaLib chapter response.");
+            if (string.IsNullOrWhiteSpace(title))
+                throw new InvalidOperationException("Manga title is empty.");
 
-        var pages = feed.Data.Pages
-            .Select((page, index) => new MangaLibPage
+            return SanitizeTitle(title);
+        }
+
+        public async Task<IReadOnlyList<MangaLibChapter>> GetChaptersAsync(
+            string mangaUrl,
+            CancellationToken cancellationToken = default)
+        {
+            var slug = GetSeriesSlug(mangaUrl);
+
+            using var request = CreateRequest(
+                $"{_ApiBaseUrl}/manga/{Uri.EscapeDataString(slug)}/chapters",
+                mangaUrl);
+
+            var response = await _httpClient.SendAsync(
+                request,
+                cancellationToken);
+
+            response.EnsureSuccessStatusCode();
+
+            var feed = await response.Content.ReadFromJsonAsync<
+                MangaLibChaptersResponse>(
+                cancellationToken);
+
+            if (feed?.Data is null)
+                throw new InvalidOperationException(
+                    "Invalid MangaLib chapters response.");
+
+            var result = new List<MangaLibChapter>();
+
+            foreach (var chapter in feed.Data)
             {
-                Number = index + 1,
+                if (!double.TryParse(
+                        chapter.Number,
+                        NumberStyles.Float,
+                        CultureInfo.InvariantCulture,
+                        out var number))
+                {
+                    //TODO?
+                    continue;
+                }
+
+                result.Add(new MangaLibChapter
+                {
+                    Number = number,
+                    NumberRaw = chapter.Number,
+                    Volume = chapter.Volume,
+                    Title = chapter.Name,
+                    Language = "ru"
+                });
+            }
+
+            return result;
+        }
+
+        public async Task<MangaLibChapterContent> GetChapterAsync(
+            string mangaUrl,
+            MangaLibChapter chapter,
+            CancellationToken cancellationToken = default)
+        {
+            var slug = GetSeriesSlug(mangaUrl);
+
+            var url =
+                $"{_ApiBaseUrl}/manga/{Uri.EscapeDataString(slug)}/chapter" +
+                $"?number={Uri.EscapeDataString(chapter.NumberRaw)}" +
+                $"&volume={Uri.EscapeDataString(chapter.Volume)}";
+
+            using var request = CreateRequest(url, mangaUrl);
+
+            var response = await _httpClient.SendAsync(
+                request,
+                cancellationToken);
+
+            response.EnsureSuccessStatusCode();
+
+            var feed = await response.Content.ReadFromJsonAsync<
+                MangaLibChapterResponse>(
+                cancellationToken);
+
+            if (feed?.Data?.Pages is null)
+                throw new InvalidOperationException(
+                    "Invalid MangaLib chapter response.");
+
+            var pages = feed.Data.Pages
+                .Select((page, index) => new MangaLibPage
+                {
+                    Number = index + 1,
                     Url = _ImageServer + page.Url
                 })
                 .ToList();
@@ -248,55 +250,64 @@ public sealed class MangaLibClient
                 {
                     Number = index + 1,
                     Url = _ImageServer + page.Url
-            })
-            .ToList();
+                })
+                .ToList();
 
-        return new MangaLibChapterContent
-        {
-            Title = chapter.Title,
+            return new MangaLibChapterContent
+            {
+                Title = chapter.Title,
                 Translators = string.Join(" + ", branch.Teams.Select(team => team.Name)),
-            Number = chapter.Number,
-            Language = "ru",
-            Pages = pages
-        };
-    }
-
-    HttpRequestMessage CreateRequest(
-       string url,
-       string referer)
-    {
-        var request = new HttpRequestMessage(HttpMethod.Get, url);
-
-        request.Headers.Referrer = new Uri(referer);
-
-        return request;
-    }
-
-    static string GetSeriesSlug(string url)
-    {
-        var match = Regex.Match(
-            url,
-            @"\/manga\/([^/?#]+)",
-            RegexOptions.IgnoreCase);
-
-        if (!match.Success)
-        {
-            throw new ArgumentException(
-                $"Could not find manga slug in URL: {url}",
-                nameof(url));
+                Number = chapter.Number,
+                Language = "ru",
+                Pages = pages
+            };
         }
 
-        return match.Groups[1].Value;
-    }
+        HttpRequestMessage CreateRequest(
+           string url,
+           string referer)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, url);
 
-    static string SanitizeTitle(string title)
-    {
-        var invalidChars = Path.GetInvalidFileNameChars();
+            request.Headers.Referrer = new Uri(referer);
 
-        return string.Concat(
-                title.Select(c =>
-                    invalidChars.Contains(c) ? '_' : c))
-            .Trim();
+            request.Headers.TryAddWithoutValidation(
+                "site-id",
+                "1");
+
+            request.Headers.Authorization =
+                new AuthenticationHeaderValue(
+                    "Bearer",
+                    _Token);
+
+            return request;
+        }
+
+        static string GetSeriesSlug(string url)
+        {
+            var match = Regex.Match(
+                url,
+                @"\/manga\/([^/?#]+)",
+                RegexOptions.IgnoreCase);
+
+            if (!match.Success)
+            {
+                throw new ArgumentException(
+                    $"Could not find manga slug in URL: {url}",
+                    nameof(url));
+            }
+
+            return match.Groups[1].Value;
+        }
+
+        static string SanitizeTitle(string title)
+        {
+            var invalidChars = Path.GetInvalidFileNameChars();
+
+            return string.Concat(
+                    title.Select(c =>
+                        invalidChars.Contains(c) ? '_' : c))
+                .Trim();
+        }
     }
-}
 }
