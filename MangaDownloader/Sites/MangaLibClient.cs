@@ -3,23 +3,19 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using MangaDownloader.Models;
+using MangaDownloader.Options;
 
 namespace MangaDownloader.Sites
 {
     public sealed class MangaLibClient
     {
-        const string _ApiBaseUrl =
-            "https://api2.mangalib.me/api";
-            //"https://api.cdnlibs.org/api";
-        const string _ImageServer = "https://img2.imglib.info";
-        readonly string _Token =
-            "";
-
         readonly HttpClient _httpClient;
+        readonly ApiOptions _Options;
 
-        public MangaLibClient(HttpClient httpClient)
+        public MangaLibClient(HttpClient httpClient, ApiOptions options)
         {
             _httpClient = httpClient;
+            _Options = options;
         }
 
         public async Task<string> GetTitleAsync(
@@ -29,7 +25,7 @@ namespace MangaDownloader.Sites
             var slug = GetSeriesSlug(mangaUrl);
 
             using var request = CreateRequest(
-                $"{_ApiBaseUrl}/manga/{Uri.EscapeDataString(slug)}",
+                $"{_Options.BaseUrl}/manga/{Uri.EscapeDataString(slug)}",
                 mangaUrl);
 
             var response = await _httpClient.SendAsync(
@@ -61,7 +57,7 @@ namespace MangaDownloader.Sites
             var slug = GetSeriesSlug(mangaUrl);
 
             using var request = CreateRequest(
-                $"{_ApiBaseUrl}/manga/{Uri.EscapeDataString(slug)}/chapters",
+                $"{_Options.BaseUrl}/manga/{Uri.EscapeDataString(slug)}/chapters",
                 mangaUrl);
 
             var response = await _httpClient.SendAsync(
@@ -113,7 +109,7 @@ namespace MangaDownloader.Sites
             var slug = GetSeriesSlug(mangaUrl);
 
             var url =
-                $"{_ApiBaseUrl}/manga/{Uri.EscapeDataString(slug)}/chapter" +
+                $"{_Options.BaseUrl}/manga/{Uri.EscapeDataString(slug)}/chapter" +
                 $"?number={Uri.EscapeDataString(chapter.NumberRaw)}" +
                 $"&volume={Uri.EscapeDataString(chapter.Volume)}";
 
@@ -137,7 +133,7 @@ namespace MangaDownloader.Sites
                 .Select((page, index) => new MangaLibPage
                 {
                     Number = index + 1,
-                    Url = _ImageServer + page.Url
+                    Url = _Options.ImageServer + page.Url
                 })
                 .ToList();
 
@@ -157,7 +153,7 @@ namespace MangaDownloader.Sites
             var slug = GetSeriesSlug(mangaUrl);
 
             using var request = CreateRequest(
-                $"{_ApiBaseUrl}/manga/{Uri.EscapeDataString(slug)}/chapters",
+                $"{_Options.BaseUrl}/manga/{Uri.EscapeDataString(slug)}/chapters",
                 mangaUrl);
 
             var response = await _httpClient.SendAsync(
@@ -220,7 +216,7 @@ namespace MangaDownloader.Sites
             var slug = GetSeriesSlug(mangaUrl);
 
             var url =
-                $"{_ApiBaseUrl}/manga/{Uri.EscapeDataString(slug)}/chapter" +
+                $"{_Options.BaseUrl}/manga/{Uri.EscapeDataString(slug)}/chapter" +
                 $"?number={Uri.EscapeDataString(chapter.NumberRaw)}" +
                 $"&volume={Uri.EscapeDataString(chapter.Volume)}";
 
@@ -251,7 +247,7 @@ namespace MangaDownloader.Sites
                 .Select((page, index) => new MangaLibPage
                 {
                     Number = index + 1,
-                    Url = _ImageServer + page.Url
+                    Url = _Options.ImageServer + page.Url
                 })
                 .ToList();
 
@@ -280,12 +276,12 @@ namespace MangaDownloader.Sites
 
             request.Headers.TryAddWithoutValidation(
                 "site-id",
-                "1");
+                _Options.SiteId.ToString());
 
             request.Headers.Authorization =
                 new AuthenticationHeaderValue(
                     "Bearer",
-                    _Token);
+                    _Options.Token);
 
             return request;
         }

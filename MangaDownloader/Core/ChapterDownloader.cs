@@ -1,21 +1,17 @@
 ﻿using MangaDownloader.Models;
+using MangaDownloader.Options;
 
 namespace MangaDownloader.Core
 {
     public sealed class ChapterDownloader
     {
-        readonly HttpClient _httpClient;
-        readonly int _maxConcurrency;
-        readonly int _retries;
+        readonly HttpClient _HttpClient;
+        readonly DownloadOptions _Options;
 
-        public ChapterDownloader(
-            HttpClient httpClient,
-            int maxConcurrency = 4,
-            int retries = 3)
+        public ChapterDownloader(HttpClient httpClient, DownloadOptions download)
         {
-            _httpClient = httpClient;
-            _maxConcurrency = maxConcurrency;
-            _retries = retries;
+            _HttpClient = httpClient;
+            _Options = download;
         }
 
         public async Task<IReadOnlyList<DownloadedPage>> DownloadAsync(
@@ -27,7 +23,7 @@ namespace MangaDownloader.Core
             var result = new DownloadedPage[pages.Count];
             var completed = 0;
 
-            using var semaphore = new SemaphoreSlim(_maxConcurrency);
+            using var semaphore = new SemaphoreSlim(_Options.MaxConcurrency);
 
             var tasks = pages.Select(async (page, index) =>
             {
@@ -82,7 +78,7 @@ namespace MangaDownloader.Core
         {
             Exception? lastException = null;
 
-            for (var attempt = 0; attempt <= _retries; attempt++)
+            for (var attempt = 0; attempt <= _Options.Retries; attempt++)
             {
                 try
                 {
@@ -92,7 +88,7 @@ namespace MangaDownloader.Core
 
                     request.Headers.Referrer = new Uri(referer);
 
-                    using var response = await _httpClient.SendAsync(
+                    using var response = await _HttpClient.SendAsync(
                         request,
                         HttpCompletionOption.ResponseHeadersRead,
                         cancellationToken);
@@ -108,11 +104,10 @@ namespace MangaDownloader.Core
                 {
                     lastException = ex;
 
-                    if (attempt >= _retries)
+                    if (attempt >= _Options.Retries)
                         break;
 
-                    await Task.Delay(
-                        TimeSpan.FromSeconds(attempt + 1),
+                    await Task.Delay(TimeSpan.FromSeconds((attempt + 1) * 2),
                         cancellationToken);
                 }
             }

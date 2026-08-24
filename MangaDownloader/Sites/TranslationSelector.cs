@@ -1,17 +1,47 @@
 ﻿using MangaDownloader.Extensions;
 using MangaDownloader.Models;
+using MangaDownloader.Options;
 
 namespace MangaDownloader.Sites
 {
     public sealed class TranslationSelector
     {
-        public static IReadOnlyList<MangaBranch> SelectTeam(IReadOnlyList<MangaBranch> branches)
+        readonly TranslationOptions _Options;
+
+        public TranslationSelector(TranslationOptions options)
+        {
+            _Options = options;
+        }
+
+        public IReadOnlyList<MangaBranch> SelectBranches(IReadOnlyList<MangaBranch> branches)
         {
             if (branches.Count == 1)
                 return [branches[0]];
 
+            var result = _Options.TranslationMode switch
+            {
+                TranslationMode.Default => [branches[0]],
+                TranslationMode.Ask => AskUser(branches),
+                TranslationMode.All => branches,
+                TranslationMode.Selected => [.. branches.Where(b => b.BranchId is not null).Where(b => _Options.TranslationBranches.Contains(b.BranchId.NotNull()))],
+                _ => throw new NotSupportedException($"Mode {_Options.TranslationMode} is not supported.")
+            };
+
+            return result;
+        }
+
+        public IReadOnlyList<MangaBranch> SelectTeam(IReadOnlyList<MangaBranch> branches)
+        {
+            if (branches.Count == 1)
+                return [branches[0]];
+
+            return AskUser(branches);
+        }
+
+        IReadOnlyList<MangaBranch> AskUser(IReadOnlyList<MangaBranch> branches)
+        {
             Console.WriteLine();
-            Console.WriteLine("Выберите перевод:");
+            Console.WriteLine("Select translation team:");
 
             for (var i = 0; i < branches.Count; i++)
             {
@@ -22,16 +52,16 @@ namespace MangaDownloader.Sites
                     branch.Teams.Select(x => x.Name));
 
                 var defaultMark = i == 0
-                    ? " [по умолчанию]"
+                    ? " [default]"
                     : "";
 
                 Console.WriteLine(
                     $"  {i + 1}. {teams}{defaultMark}");
             }
 
-            Console.WriteLine("  A. Все");
+            Console.WriteLine("  A. All");
             Console.WriteLine();
-            Console.Write("Ваш выбор: ");
+            Console.Write("Your choice: ");
 
             var input = Console.ReadLine()?.Trim();
 
@@ -48,7 +78,7 @@ namespace MangaDownloader.Sites
                 .ToArray();
 
             if (indexes.Any(i => i < 0 || i >= branches.Count))
-                throw new ArgumentException("Некорректный номер перевода.");
+                throw new ArgumentException("Incorrect team numbers.");
 
             return [.. indexes.Select(i => branches[i])];
         }

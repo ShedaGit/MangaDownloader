@@ -1,0 +1,126 @@
+﻿using MangaDownloader.Models;
+
+namespace MangaDownloader.Options
+{
+    public sealed class DownloaderOptions
+    {
+        public MangaOptions Manga { get; set; } = new();
+
+        public ApiOptions Api { get; set; } = new();
+
+        public DownloadOptions Download { get; set; } = new();
+
+        public ImageOptions Image { get; set; } = new();
+
+        public ArchiveOptions Archive { get; set; } = new();
+
+        public LogOptions Log { get; set; } = new();
+    }
+
+    public sealed class MangaOptions
+    {
+        public List<string> Urls { get; set; } = [];
+
+        public TranslationOptions Branches { get; set; } = new();
+
+        public ChapterSelectionOptions Chapters { get; set; } = new();
+    }
+
+    public class TranslationOptions
+    {
+
+        public List<int> TranslationBranches { get; set; } = [];
+
+        public TranslationMode TranslationMode { get; set; } = TranslationMode.Default;
+    }
+
+    public enum TranslationMode
+    {
+        /// <summary>
+        /// Use the first/default translation.
+        /// </summary>
+        Default,
+
+        /// <summary>
+        /// Ask the user to select translations.
+        /// </summary>
+        Ask,
+
+        /// <summary>
+        /// Download every available translation.
+        /// </summary>
+        All,
+
+        /// <summary>
+        /// Download translations specified by branch ID.
+        /// </summary>
+        Selected
+    }
+
+    public sealed class ChapterSelectionOptions
+    {
+        public bool All { get; set; } = true;
+
+        public string Numbers { get; set; } = "";
+
+        public char[] NumberSeparators { get; set; } = [];
+
+        public int? From { get; set; }
+
+        public int? To { get; set; }
+    }
+
+    public sealed class ApiOptions
+    {
+        public string BaseUrl { get; set; } = "https://api2.mangalib.me/api";//"https://api.cdnlibs.org/api";
+
+        public string ImageServer { get; set; } = "https://img2.imglib.info";
+
+        public string? Token { get; set; }
+
+        public int SiteId { get; set; } = 1;
+
+        public string? TimeZone { get; set; }
+    }
+
+    public sealed class DownloadOptions
+    {
+        public int MaxConcurrency { get; set; } = 4;
+
+        public int Retries { get; set; } = 3;
+
+        public int RetryDelayMilliseconds { get; set; } = 1000;
+
+        public int TimeoutSeconds { get; set; } = 60;
+    }
+
+    public sealed class ImageOptions
+    {
+        public uint JpegQuality { get; set; } = 90;
+
+        public int MaxConcurrency { get; set; } = 3;
+
+        public HashSet<ImageFormat> ConvertToJpeg { get; set; } = [];
+    }
+
+    public sealed class ArchiveOptions
+    {
+        public string OutputDirectory { get; set; } = "Downloads";
+
+        public string Extension { get; set; } = ".cbz";
+
+        public bool Overwrite { get; set; } = false;
+    }
+
+    //TODO
+    public sealed class LogOptions
+    {
+        public bool Enabled { get; set; } = true;
+
+        public string File { get; set; } = "logs/manga-downloader-.log";
+
+        public string MinimumLevel { get; set; } = "Information";
+
+        public bool Console { get; set; } = false;
+    }
+}

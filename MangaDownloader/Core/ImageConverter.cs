@@ -1,23 +1,16 @@
 ﻿using ImageMagick;
 using MangaDownloader.Models;
+using MangaDownloader.Options;
 
 namespace MangaDownloader.Core
 {
     public sealed class ImageConverter
     {
-        const int _JpegQuality = 90;
-        readonly int _MaxConcurrency;
+        readonly ImageOptions _Options;
 
-        static readonly HashSet<ImageFormat> _formatsToConvert =
-        [
-            ImageFormat.Avif,
-            // ImageFormat.Png,
-            // ImageFormat.Webp,
-        ];
-
-        public ImageConverter(int maxConcurrency = 2)
+        public ImageConverter(ImageOptions options)
         {
-            _MaxConcurrency = maxConcurrency;
+            _Options = options;
         }
 
         public async Task<IReadOnlyList<FormattedImage>> ConvertAsync(
@@ -27,7 +20,7 @@ namespace MangaDownloader.Core
         {
             var result = new FormattedImage[pages.Count];
 
-            using var semaphore = new SemaphoreSlim(_MaxConcurrency);
+            using var semaphore = new SemaphoreSlim(_Options.MaxConcurrency);
 
             var completed = 0;
 
@@ -62,11 +55,11 @@ namespace MangaDownloader.Core
             return result;
         }
 
-        public static FormattedImage ConvertToFormatedJpeg(byte[] data)
+        public FormattedImage ConvertToFormatedJpeg(byte[] data)
         {
             var sourceFormat = DetectFormat(data.AsSpan());
 
-            if (false == _formatsToConvert.Contains(sourceFormat) && sourceFormat != ImageFormat.Unknown)
+            if (false == _Options.ConvertToJpeg.Contains(sourceFormat) && sourceFormat != ImageFormat.Unknown)
             {
                 return new FormattedImage
                 {
@@ -90,7 +83,7 @@ namespace MangaDownloader.Core
                 }
 
                 image.Format = MagickFormat.Jpeg;
-                image.Quality = _JpegQuality;
+                image.Quality = _Options.JpegQuality;
 
                 return new FormattedImage
                 {
