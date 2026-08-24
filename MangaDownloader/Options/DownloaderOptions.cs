@@ -28,8 +28,9 @@ namespace MangaDownloader.Options
 
     public class TranslationOptions
     {
+        public HashSet<int> TranslationBranches { get; set; } = [];
 
-        public List<int> TranslationBranches { get; set; } = [];
+        public HashSet<string> TranslationTeams { get; set; } = [];
 
         public TranslationMode TranslationMode { get; set; } = TranslationMode.Default;
     }

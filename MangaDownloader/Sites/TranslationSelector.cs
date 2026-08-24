@@ -23,7 +23,10 @@ namespace MangaDownloader.Sites
                 TranslationMode.Default => [branches[0]],
                 TranslationMode.Ask => AskUser(branches),
                 TranslationMode.All => branches,
-                TranslationMode.Selected => [.. branches.Where(b => b.BranchId is not null).Where(b => _Options.TranslationBranches.Contains(b.BranchId.NotNull()))],
+                TranslationMode.Selected => [.. 
+                    branches.Where(b => (b.BranchId is not null && _Options.TranslationBranches.Contains(b.BranchId.NotNull()))
+                        || b.Teams.Any(t => _Options.TranslationTeams.Contains(t.Name, StringComparer.InvariantCultureIgnoreCase)))
+                    ],
                 _ => throw new NotSupportedException($"Mode {_Options.TranslationMode} is not supported.")
             };
 
