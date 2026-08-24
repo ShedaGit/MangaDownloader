@@ -18,6 +18,12 @@ namespace MangaDownloader.Core
             if (files.Count == 0)
                 throw new ArgumentException("No files to pack.", nameof(files));
 
+            var path = Path.GetDirectoryName(filename);
+            ArgumentNullException.ThrowIfNull(path);
+
+            if (!Directory.Exists(path))
+                Directory.CreateDirectory(path);
+
             await using var stream = new FileStream(
                 filename,
                 _Options.Overwrite ? FileMode.OpenOrCreate : FileMode.CreateNew,

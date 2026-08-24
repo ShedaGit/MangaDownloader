@@ -2,18 +2,19 @@
 {
     public sealed class MangaLibChapter
     {
+        public string Title { get; init; } = "";
+
         public double Number { get; init; }
 
         public string NumberRaw { get; init; } = "";
 
         public string Volume { get; init; } = "";
 
-        public string? Title { get; init; }
+        public string? Name { get; init; }
 
         public string Language { get; init; } = "";
 
         public IReadOnlyList<MangaBranch> Branches { get; init; } = [];
-
     }
 
     public sealed class MangaBranch
@@ -34,7 +35,9 @@
 
     public sealed class MangaLibChapterContent
     {
-        public string? Title { get; init; }
+        public string Title { get; init; } = "";
+
+        public string? Name { get; init; }
 
         public string? Translators { get; init; }
 

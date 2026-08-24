@@ -84,7 +84,9 @@ namespace MangaDownloader.Sites
                         CultureInfo.InvariantCulture,
                         out var number))
                 {
-                    //TODO?
+                    Console.WriteLine("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
+                    Console.WriteLine($"Unable to parse number {chapter.Number}");
+                    Console.WriteLine("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
                     continue;
                 }
 
@@ -93,7 +95,7 @@ namespace MangaDownloader.Sites
                     Number = number,
                     NumberRaw = chapter.Number,
                     Volume = chapter.Volume,
-                    Title = chapter.Name,
+                    Name = chapter.Name,
                     Language = "ru"
                 });
             }
@@ -139,7 +141,7 @@ namespace MangaDownloader.Sites
 
             return new MangaLibChapterContent
             {
-                Title = chapter.Title,
+                Name = chapter.Name,
                 Number = chapter.Number,
                 Language = "ru",
                 Pages = pages
@@ -148,6 +150,7 @@ namespace MangaDownloader.Sites
 
         public async Task<IReadOnlyList<MangaLibChapter>> GetChaptersV2Async(
             string mangaUrl,
+            string title,
             CancellationToken cancellationToken = default)
         {
             var slug = GetSeriesSlug(mangaUrl);
@@ -180,27 +183,30 @@ namespace MangaDownloader.Sites
                         CultureInfo.InvariantCulture,
                         out var number))
                 {
-                    //TODO?
+                    Console.WriteLine("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
+                    Console.WriteLine($"Unable to parse number {chapter.Number}");
+                    Console.WriteLine("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
                     continue;
                 }
 
                 result.Add(new MangaLibChapter
                 {
+                    Title = title,
                     Number = number,
                     NumberRaw = chapter.Number,
                     Volume = chapter.Volume,
-                    Title = chapter.Name,
+                    Name = chapter.Name,
                     Language = "ru",
                     Branches = [.. chapter.Branches.Select(branch => new MangaBranch()
-                {
-                    Id = branch.Id,
-                    BranchId = branch.BranchId,
-                    Teams = [.. branch.Teams.Select(team => new MangaTeam()
                     {
-                        Id = team.Id,
-                        Name = team.Name,
+                        Id = branch.Id,
+                        BranchId = branch.BranchId,
+                        Teams = [.. branch.Teams.Select(team => new MangaTeam()
+                        {
+                            Id = team.Id,
+                            Name = team.Name,
+                        })]
                     })]
-                })]
                 });
             }
 
@@ -259,6 +265,7 @@ namespace MangaDownloader.Sites
             return new MangaLibChapterContent
             {
                 Title = chapter.Title,
+                Name = chapter.Name,
                 Translators = translators,
                 Number = chapter.Number,
                 Language = "ru",

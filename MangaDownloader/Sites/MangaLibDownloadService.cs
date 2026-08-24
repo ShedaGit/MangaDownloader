@@ -50,7 +50,7 @@ namespace MangaDownloader.Sites
 
             Console.WriteLine($"Manga: {title}");
 
-            var chapters = await _Client.GetChaptersV2Async(url, token);
+            var chapters = await _Client.GetChaptersV2Async(url, title, token);
 
             var selectedChapters = _ChapterSelector.Select(chapters);
 
@@ -66,11 +66,11 @@ namespace MangaDownloader.Sites
             {
                 var contentByBranch = await _Client.GetChapterV2Async(url, chapter, branch, token);
                 
-                var translators = contentByBranch.Translators is null
-                        ? null
+                var translators = string.IsNullOrWhiteSpace(contentByBranch.Translators)
+                        ? "Unknown"
                         : $"{contentByBranch.Translators}";
 
-                Console.WriteLine($"Chapter: {chapter.Title} {chapter.Volume}-{chapter.Number}");
+                Console.WriteLine($"Chapter: {chapter.Name} {chapter.Volume}-{chapter.Number}");
                 Console.WriteLine($"Translation: {translators ?? "Unknown"}");
                 
                 var files = await DownloadBranchAsync(url, contentByBranch, token);
@@ -135,6 +135,7 @@ namespace MangaDownloader.Sites
 
             await _Writer.WriteAsync(outputPath, packedFiles, cbzProgress, token);
 
+            Console.WriteLine($"Saved as: {outputPath}");
             Console.WriteLine();
         }
     }
