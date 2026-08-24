@@ -30,7 +30,7 @@ namespace MangaDownloader.Core
 
                 try
                 {
-                    var formattedImage = ConvertToFormatedJpeg(page.Data);
+                    var formattedImage = await Task.Run(() => ConvertToFormatedJpeg(page.Data), cancellationToken);
 
                     formattedImage.Page = page.Page;
 
