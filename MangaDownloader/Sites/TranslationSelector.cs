@@ -15,7 +15,7 @@ namespace MangaDownloader.Sites
 
         public IReadOnlyList<MangaBranch> SelectBranches(IReadOnlyList<MangaBranch> branches)
         {
-            if (branches.Count == 1)
+            if (branches.Count == 1 && _Options.TranslationMode == TranslationMode.Ask)
                 return [branches[0]];
 
             var result = _Options.TranslationMode switch
@@ -60,6 +60,7 @@ namespace MangaDownloader.Sites
             }
 
             Console.WriteLine("  A. All");
+            Console.WriteLine("  999. None");
             Console.WriteLine();
             Console.Write("Your choice: ");
 
@@ -76,6 +77,9 @@ namespace MangaDownloader.Sites
                 .Select(x => int.Parse(x.Trim()) - 1)
                 .Distinct()
                 .ToArray();
+
+            if (indexes.Any(i => i == 998))
+                return [];
 
             if (indexes.Any(i => i < 0 || i >= branches.Count))
                 throw new ArgumentException("Incorrect team numbers.");
