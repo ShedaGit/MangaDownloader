@@ -36,24 +36,19 @@ namespace MangaDownloader
         static void Validate(DownloaderOptions options)
         {
             if (options.Manga.Urls.Count == 0)
-                throw new InvalidOperationException(
-                    "No manga URLs configured.");
+                throw new InvalidOperationException("No manga URLs configured.");
 
             if (options.Download.MaxConcurrency <= 0)
-                throw new InvalidOperationException(
-                    "Download.MaxConcurrency must be greater than zero.");
+                throw new InvalidOperationException($"{nameof(options.Download.MaxConcurrency)} must be greater than zero.");
 
             if (options.Image.MaxConcurrency <= 0)
-                throw new InvalidOperationException(
-                    "Image.MaxConcurrency must be greater than zero.");
+                throw new InvalidOperationException($"{nameof(options.Download.MaxConcurrency)} must be greater than zero.");
 
             if (options.Download.Retries < 0)
-                throw new InvalidOperationException(
-                    "Download.Retries cannot be negative.");
+                throw new InvalidOperationException($"{nameof(options.Download.Retries)} cannot be negative.");
 
             if (options.Image.Quality is < 1 or > 100)
-                throw new InvalidOperationException(
-                    "Image.JpegQuality must be between 1 and 100.");
+                throw new InvalidOperationException($"{nameof(options.Image.Quality)} must be between 1 and 100.");
         }
 
         static void Normalize(DownloaderOptions options)
