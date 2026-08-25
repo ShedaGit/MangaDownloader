@@ -1,4 +1,5 @@
 ﻿using ImageMagick;
+using MangaDownloader.Extensions;
 using MangaDownloader.Models;
 using MangaDownloader.Options;
 
@@ -30,7 +31,7 @@ namespace MangaDownloader.Core
 
                 try
                 {
-                    var formattedImage = await Task.Run(() => ConvertToFormatedJpeg(page.Data), cancellationToken);
+                    var formattedImage = await Task.Run(() => Convert(page.Data), cancellationToken);
 
                     formattedImage.Page = page.Page;
 
@@ -55,11 +56,11 @@ namespace MangaDownloader.Core
             return result;
         }
 
-        public FormattedImage ConvertToFormatedJpeg(byte[] data)
+        public FormattedImage Convert(byte[] data)
         {
             var sourceFormat = DetectFormat(data.AsSpan());
 
-            if (false == _Options.ConvertToJpeg.Contains(sourceFormat) && sourceFormat != ImageFormat.Unknown)
+            if (false == _Options.ConvertFrom.Contains(sourceFormat))
             {
                 return new FormattedImage
                 {
@@ -74,21 +75,21 @@ namespace MangaDownloader.Core
                 using var image = new MagickImage(data);
 
                 if (sourceFormat == ImageFormat.Unknown)
-                    sourceFormat = ConvertFormat(image.Format);
+                    sourceFormat = image.Format.Parse<ImageFormat>();
 
-                if (image.HasAlpha)
+                if (_Options.ConvertTo is ImageFormat.Jpeg && image.HasAlpha)
                 {
                     image.BackgroundColor = MagickColors.White;
                     image.Alpha(AlphaOption.Remove);
                 }
 
-                image.Format = MagickFormat.Jpeg;
-                image.Quality = _Options.JpegQuality;
+                image.Format = _Options.ConvertTo.Parse<MagickFormat>();
+                image.Quality = _Options.Quality;
 
                 return new FormattedImage
                 {
                     SourceFormat = sourceFormat,
-                    Format = ImageFormat.Jpeg,
+                    Format = _Options.ConvertTo,
                     Data = image.ToByteArray()
                 };
             }
@@ -133,7 +134,7 @@ namespace MangaDownloader.Core
                 data[10] == 'B' &&
                 data[11] == 'P')
             {
-                return ImageFormat.Webp;
+                return ImageFormat.WebP;
             }
 
             if (IsAvif(data))
@@ -165,20 +166,6 @@ namespace MangaDownloader.Core
                 return brand.SequenceEqual("avif"u8) ||
                        brand.SequenceEqual("avis"u8);
             }
-        }
-
-        public static ImageFormat ConvertFormat(MagickFormat format)
-        {
-            return format switch
-            {
-                MagickFormat.Jpeg => ImageFormat.Jpeg,
-                MagickFormat.Png => ImageFormat.Png,
-                MagickFormat.WebP => ImageFormat.Webp,
-                MagickFormat.Avif => ImageFormat.Avif,
-
-                _ => throw new NotSupportedException(
-                    $"Unsupported image format: {format}")
-            };
         }
     }
 }

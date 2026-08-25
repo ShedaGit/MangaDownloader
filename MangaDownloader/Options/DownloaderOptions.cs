@@ -97,11 +97,14 @@ namespace MangaDownloader.Options
 
     public sealed class ImageOptions
     {
-        public uint JpegQuality { get; set; } = 90;
+        public uint Quality { get; set; } = 90;
 
         public int MaxConcurrency { get; set; } = 3;
 
-        public HashSet<ImageFormat> ConvertToJpeg { get; set; } = [];
+        public HashSet<ImageFormat> ConvertFrom { get; set; } = [ImageFormat.Unknown];
+
+        public ImageFormat ConvertTo { get; set; } = ImageFormat.Jpeg;
+
     }
 
     public sealed class ArchiveOptions

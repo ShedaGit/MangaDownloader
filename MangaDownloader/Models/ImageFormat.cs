@@ -5,7 +5,7 @@
         Unknown,
         Jpeg,
         Png,
-        Webp,
+        WebP,
         Avif
     }
 }

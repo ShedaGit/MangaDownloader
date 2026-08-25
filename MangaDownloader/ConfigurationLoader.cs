@@ -51,7 +51,7 @@ namespace MangaDownloader
                 throw new InvalidOperationException(
                     "Download.Retries cannot be negative.");
 
-            if (options.Image.JpegQuality is < 1 or > 100)
+            if (options.Image.Quality is < 1 or > 100)
                 throw new InvalidOperationException(
                     "Image.JpegQuality must be between 1 and 100.");
         }
