@@ -9,5 +9,7 @@
         public ImageFormat Format { get; set; }
 
         public byte[] Data { get; init; } = [];
+
+        public byte[] SourceData { get; init; } = [];
     }
 }

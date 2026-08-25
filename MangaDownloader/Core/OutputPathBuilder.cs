@@ -16,19 +16,33 @@ namespace MangaDownloader.Core
         {
             var mangaDirectory = Path.Combine(_Options.OutputDirectory, Sanitize(content.Title));
 
-            var chapterNumber = content.Number.ToString("0.###");
+            var fileName = BuildChapterFileName(content);
 
-            var filename = chapterNumber;
+            return Path.Combine(mangaDirectory, fileName);
+        }
 
-            if (!string.IsNullOrWhiteSpace(content.Name))
-                filename += $" - {content.Name}";
+        public string BuildSourceChapterPath(MangaLibChapterContent content)
+        {
+            var mangaDirectory = Path.Combine(_Options.OutputDirectory, "Source", Sanitize(content.Title));
 
-            if (!string.IsNullOrWhiteSpace(content.Translators))
-                filename += $" ({content.Translators})";
+            var fileName = BuildChapterFileName(content);
 
-            filename += $".{_Options.Extension}";
+            return Path.Combine(mangaDirectory, fileName);
+        }
 
-            return Path.Combine(mangaDirectory, Sanitize(filename));
+        string BuildChapterFileName(MangaLibChapterContent content)
+        {
+            var chapter = content.Number.ToString("0.###");
+
+            var title = string.IsNullOrWhiteSpace(content.Name)
+                ? null
+                : $" - {Sanitize(content.Name)}";
+
+            var translators = string.IsNullOrWhiteSpace(content.Translators)
+                ? null
+                : $" ({Sanitize(content.Translators)})";
+
+            return $"{chapter}{title}{translators}.{_Options.Extension}";
         }
 
         static string Sanitize(string value)

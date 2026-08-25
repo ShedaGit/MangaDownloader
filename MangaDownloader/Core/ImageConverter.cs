@@ -66,7 +66,8 @@ namespace MangaDownloader.Core
                 {
                     SourceFormat = sourceFormat,
                     Format = sourceFormat,
-                    Data = data
+                    Data = data,
+                    SourceData = data,
                 };
             }
 
@@ -90,7 +91,8 @@ namespace MangaDownloader.Core
                 {
                     SourceFormat = sourceFormat,
                     Format = _Options.ConvertTo,
-                    Data = image.ToByteArray()
+                    Data = image.ToByteArray(),
+                    SourceData = data,
                 };
             }
             catch (Exception ex)

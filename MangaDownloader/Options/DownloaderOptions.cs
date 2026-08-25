@@ -111,6 +111,8 @@ namespace MangaDownloader.Options
     {
         public string OutputDirectory { get; set; } = "Downloads";
 
+        public bool SaveSourceManga { get; set; } = false;
+
         public string Extension { get; set; } = ".cbz";
 
         public bool Overwrite { get; set; } = false;
@@ -121,7 +123,7 @@ namespace MangaDownloader.Options
     {
         public bool Enabled { get; set; } = true;
 
-        public string File { get; set; } = "logs/manga-downloader-.log";
+        public string File { get; set; } = "logs/manga-downloader.log";
 
         public string MinimumLevel { get; set; } = "Information";
 

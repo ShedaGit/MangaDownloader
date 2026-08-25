@@ -12,7 +12,6 @@ namespace MangaDownloader.Sites
         readonly ChapterSelector _ChapterSelector;
         readonly TranslationSelector _TranslationSelector;
         readonly FilePacker _Packer;
-        readonly OutputPathBuilder _OutputPathBuilder;
         readonly CbzWriter _Writer;
         readonly ConsoleProgress _ConsoleProgress;
         readonly DownloaderOptions _Options;
@@ -25,7 +24,6 @@ namespace MangaDownloader.Sites
             _ChapterSelector = new(options.Manga.Chapters);
             _TranslationSelector = new(options.Manga.Branches);
             _Packer = new();
-            _OutputPathBuilder = new(options.Archive);
             _Writer = new(options.Archive);
             _ConsoleProgress = new();
             _Options = options;
@@ -75,8 +73,8 @@ namespace MangaDownloader.Sites
                 
                 var files = await DownloadBranchAsync(url, contentByBranch, token);
                 var convertedFiles = await ConvertImagesAsync(files, token);
-                var packedFiles = PackFiles(convertedFiles);
-                await ArchiveAsync(contentByBranch, packedFiles, token);
+                var chapterPack = PackFiles(convertedFiles);
+                await ArchiveAsync(contentByBranch, chapterPack, token);
             }
         }
 
@@ -111,7 +109,7 @@ namespace MangaDownloader.Sites
             return convertedFiles;
         }
 
-        IReadOnlyList<PackedFile> PackFiles(IReadOnlyList<FormattedImage> convertedFiles)
+        ChapterPack PackFiles(IReadOnlyList<FormattedImage> convertedFiles)
         {
             _ConsoleProgress.Reset();
             var packingProgress = new Progress<ProgressInfo>(p =>
@@ -119,24 +117,19 @@ namespace MangaDownloader.Sites
                 _ConsoleProgress.Report("Packing", p.Current, p.Total);
             });
 
-            var packedFiles = _Packer.Pack(convertedFiles, packingProgress);
-            return packedFiles;
+            var chapterPack = _Packer.Pack(convertedFiles, packingProgress);
+            return chapterPack;
         }
 
-        async Task ArchiveAsync(MangaLibChapterContent content, IReadOnlyList<PackedFile> packedFiles, CancellationToken token)
+        async Task ArchiveAsync(MangaLibChapterContent content, ChapterPack chapterPack, CancellationToken token)
         {
-            var outputPath = _OutputPathBuilder.BuildChapterPath(content);
-
             _ConsoleProgress.Reset();
             var cbzProgress = new Progress<ProgressInfo>(p =>
             {
                 _ConsoleProgress.Report("Archiving", p.Current, p.Total);
             });
 
-            await _Writer.WriteAsync(outputPath, packedFiles, cbzProgress, token);
-
-            Console.WriteLine($"Saved as: {outputPath}");
-            Console.WriteLine();
+            await _Writer.WriteAsync(content, chapterPack, cbzProgress, token);
         }
     }
 }

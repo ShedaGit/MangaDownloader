@@ -4,34 +4,35 @@ namespace MangaDownloader.Core
 {
     public class FilePacker
     {
-        public PackedFile Pack(FormattedImage formatedImage)
+        public ChapterPack Pack(IReadOnlyList<FormattedImage> formattedImages, IProgress<ProgressInfo>? progress = null)
         {
-            return new PackedFile
-            {
-                Name = $"{formatedImage.Page:0000}.{formatedImage.Format}",
-                Data = formatedImage.Data
-            };
-        }
-
-        public IReadOnlyList<PackedFile> Pack(IReadOnlyList<FormattedImage> formatedImages, IProgress<ProgressInfo>? progress = null)
-        {
-            List<PackedFile> result = [];
+            List<PackedFile> convertedImages = [];
+            List<PackedFile> sourceImages = [];
 
             int counter = 0;
-            foreach (var item in formatedImages)
+            foreach (var item in formattedImages)
             {
-                var file = new PackedFile
+                convertedImages.Add(new PackedFile
                 {
                     Name = $"{item.Page:0000}.{item.Format}",
                     Data = item.Data
-                };
+                });
 
-                result.Add(file);
+                sourceImages.Add(new PackedFile
+                {
+                    Name = $"{item.Page:0000}.{item.SourceFormat}",
+                    Data = item.SourceData
+                });
+
                 counter++;
-                progress?.Report(new ProgressInfo(counter, formatedImages.Count));
+                progress?.Report(new ProgressInfo(counter, formattedImages.Count));
             }
 
-            return result;
+            return new ChapterPack() 
+            {
+                ConvertedFiles = convertedImages,
+                SourceFiles = sourceImages,
+            };
         }
     }
 }
