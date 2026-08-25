@@ -285,10 +285,13 @@ namespace MangaDownloader.Sites
                 "site-id",
                 _Options.SiteId.ToString());
 
-            request.Headers.Authorization =
-                new AuthenticationHeaderValue(
-                    "Bearer",
-                    _Options.Token);
+            if (!string.IsNullOrWhiteSpace(_Options.Token))
+            {
+                request.Headers.Authorization =
+                    new AuthenticationHeaderValue(
+                        "Bearer",
+                        _Options.Token);
+            }
 
             return request;
         }
