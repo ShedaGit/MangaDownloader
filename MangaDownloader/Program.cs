@@ -1,5 +1,4 @@
-﻿using System.Globalization;
-using System.Text;
+﻿using System.Text;
 using MangaDownloader.Sites;
 
 namespace MangaDownloader
@@ -11,24 +10,40 @@ namespace MangaDownloader
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.UTF8;
 
-            using var cts = new CancellationTokenSource();
-            var token = cts.Token;
-
-            Console.CancelKeyPress += (_, e) =>
+            try
             {
-                e.Cancel = true;
-                cts.Cancel();
-            };
+                using var cts = new CancellationTokenSource();
+                var token = cts.Token;
 
-            using var httpClient = new HttpClient();
+                Console.CancelKeyPress += (_, e) =>
+                {
+                    e.Cancel = true;
+                    cts.Cancel();
+                };
 
-            var options = ConfigurationLoader.Load(args);
+                using var httpClient = new HttpClient();
 
-            var downloadService = new MangaLibDownloadService(httpClient, options);
+                var options = ConfigurationLoader.Load(args);
 
-            await downloadService.DownloadAsync(token);
+                var downloadService = new MangaLibDownloadService(httpClient, options);
 
-            Console.WriteLine("Download complete.");
+                await downloadService.DownloadAsync(token);
+
+                Console.WriteLine("Download complete.");
+            }
+            catch (OperationCanceledException)
+            {
+                Console.WriteLine("Cancellation requested.");
+            }
+            catch (InvalidOperationException ioe)
+            {
+                Console.WriteLine($"Invalid operation exception: {ioe.Message}.{Environment.NewLine} Stack:{Environment.NewLine}{ioe.StackTrace}");
+            }
+            catch
+            {
+                Console.WriteLine("Unhandled exception occurred.");
+                throw;
+            }
         }
     }
 }
