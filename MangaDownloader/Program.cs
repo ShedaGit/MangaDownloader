@@ -39,6 +39,12 @@ namespace MangaDownloader
             {
                 Console.WriteLine($"Invalid operation exception: {ioe.Message}.{Environment.NewLine} Stack:{Environment.NewLine}{ioe.StackTrace}");
             }
+            catch (HttpRequestException ex)
+            {
+                Console.WriteLine($"{Environment.NewLine}{ex.Message}{Environment.NewLine} Stack:{Environment.NewLine}{ex.StackTrace}");
+                if (ex.InnerException is not null)
+                    Console.WriteLine($"{Environment.NewLine}{ex.InnerException.Message}{Environment.NewLine} InnerStack:{Environment.NewLine}{ex.InnerException.StackTrace}");
+            }
             catch
             {
                 Console.WriteLine("Unhandled exception occurred.");

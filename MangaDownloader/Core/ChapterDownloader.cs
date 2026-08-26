@@ -112,7 +112,7 @@ namespace MangaDownloader.Core
                 }
             }
 
-            throw new InvalidOperationException(
+            throw new HttpRequestException(
                 $"Failed to download page: {url}",
                 lastException);
         }
