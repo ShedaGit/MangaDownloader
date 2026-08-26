@@ -35,17 +35,20 @@ namespace MangaDownloader
             if (options.Manga.Urls.Count == 0)
                 throw new InvalidOperationException("No manga URLs configured");
 
-            if (options.Download.MaxConcurrency <= 0)
-                throw new InvalidOperationException($"{nameof(options.Download.MaxConcurrency)} must be greater than zero");
+            if (options.Download.MaxConcurrency < 0)
+                throw new InvalidOperationException($"{nameof(options.Download.MaxConcurrency)} cannot be negative");
 
-            if (options.Image.MaxConcurrency <= 0)
-                throw new InvalidOperationException($"{nameof(options.Download.MaxConcurrency)} must be greater than zero");
+            if (options.Image.MaxConcurrency < 0)
+                throw new InvalidOperationException($"{nameof(options.Download.MaxConcurrency)} cannot be negative");
 
             if (options.Download.Retries < 0)
                 throw new InvalidOperationException($"{nameof(options.Download.Retries)} cannot be negative");
 
             if (options.Image.Quality is < 1 or > 100)
                 throw new InvalidOperationException($"{nameof(options.Image.Quality)} must be between 1 and 100");
+
+            if (options.Manga.Chapters.From.HasValue && options.Manga.Chapters.To.HasValue && options.Manga.Chapters.To < options.Manga.Chapters.From)
+                throw new InvalidOperationException($"{nameof(options.Manga.Chapters.To)} cannot be less than {nameof(options.Manga.Chapters.From)} in chapter selection.");
         }
 
         static void Normalize(DownloaderOptions options)
