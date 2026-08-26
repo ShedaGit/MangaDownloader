@@ -116,6 +116,8 @@ namespace MangaDownloader.Options
         public string Extension { get; set; } = ".cbz";
 
         public bool Overwrite { get; set; } = false;
+
+        public bool GroupTranslationsByTeam { get; set; } = false;
     }
 
     //TODO

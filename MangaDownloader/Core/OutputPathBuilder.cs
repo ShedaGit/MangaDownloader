@@ -1,4 +1,5 @@
-﻿using MangaDownloader.Models;
+﻿using MangaDownloader.Extensions;
+using MangaDownloader.Models;
 using MangaDownloader.Options;
 
 namespace MangaDownloader.Core
@@ -42,7 +43,12 @@ namespace MangaDownloader.Core
                 ? null
                 : $" ({Sanitize(content.Translators)})";
 
-            return $"{chapter}{title}{translators}.{_Options.Extension}";
+            var fileName = $"{chapter}{title}{translators}.{_Options.Extension}";
+
+            if (_Options.GroupTranslationsByTeam && translators is not null)
+                fileName = Path.Combine(Sanitize(content.Translators.NotNull()), fileName);
+
+            return fileName;
         }
 
         static string Sanitize(string value)
