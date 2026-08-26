@@ -78,29 +78,67 @@ namespace MangaDownloader.Core
                 if (sourceFormat == ImageFormat.Unknown)
                     sourceFormat = image.Format.Parse<ImageFormat>();
 
-                if (_Options.ConvertTo is ImageFormat.Jpeg && image.HasAlpha)
+                var targetFormat = _Options.ConvertTo;
+                var quality = _Options.Quality;
+
+                if (ExceedsFormatLimit(image, targetFormat))
+                {
+                    switch (_Options.Fallback.OnLimit)
+                    {
+                        case OnFormatLimit.KeepSource:
+                            return new FormattedImage
+                            {
+                                SourceFormat = sourceFormat,
+                                Format = sourceFormat,
+                                Data = data,
+                                SourceData = data,
+                            };
+
+                        case OnFormatLimit.Convert:
+                            targetFormat = _Options.Fallback.Format;
+                            quality = _Options.Fallback.Quality;
+                            break;
+
+                        case OnFormatLimit.Fail:
+                            throw new InvalidOperationException(
+                                $"Image {image.Width}x{image.Height} exceeds " +
+                                $"the limits of {targetFormat}.");
+                    }
+                }
+
+                if (targetFormat is ImageFormat.Jpeg && image.HasAlpha)
                 {
                     image.BackgroundColor = MagickColors.White;
                     image.Alpha(AlphaOption.Remove);
                 }
 
-                image.Format = _Options.ConvertTo.Parse<MagickFormat>();
-                image.Quality = _Options.Quality;
+                image.Format = targetFormat.Parse<MagickFormat>();
+                image.Quality = quality;
 
                 return new FormattedImage
                 {
                     SourceFormat = sourceFormat,
-                    Format = _Options.ConvertTo,
+                    Format = targetFormat,
                     Data = image.ToByteArray(),
                     SourceData = data,
                 };
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationException(
-                    $"Failed to convert {sourceFormat} image to JPEG.",
-                    ex);
+                throw new InvalidOperationException($"Failed to convert {sourceFormat} image to {_Options.ConvertTo}.", ex);
             }
+        }
+
+        static bool ExceedsFormatLimit(MagickImage image, ImageFormat format)
+        {
+            return format switch
+            {
+                ImageFormat.WebP =>
+                    image.Width > 16383 ||
+                    image.Height > 16383,
+
+                _ => false
+            };
         }
 
         public static ImageFormat DetectFormat(ReadOnlySpan<byte> data)
