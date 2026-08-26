@@ -27,9 +27,13 @@ namespace MangaDownloader
 
                 var downloadService = new MangaLibDownloadService(httpClient, options);
 
+                Console.WriteLine("Starting download.");
+                var start = DateTime.UtcNow;
+
                 await downloadService.DownloadAsync(token);
 
-                Console.WriteLine("Download complete.");
+                var elapsed = DateTime.UtcNow - start;
+                Console.WriteLine($"Download complete in {elapsed}.");
             }
             catch (OperationCanceledException)
             {
