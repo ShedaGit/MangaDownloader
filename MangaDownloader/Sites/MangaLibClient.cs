@@ -274,6 +274,29 @@ namespace MangaDownloader.Sites
             };
         }
 
+        public async Task<string> GetBookmarksJson(
+            int status,
+            int userId,
+            int page,
+            CancellationToken cancellationToken = default)
+        {
+            var url =
+                $"{_Options.BaseUrl}/bookmarks" +
+                $"?status={status}" +
+                $"&user_id={userId}&sort_by=name&sort_type=desc&" +
+                $"&page={page}";
+
+            using var request = CreateRequest(url, "https://mangalib.me/");
+
+            using var response = await _httpClient.SendAsync(
+                request,
+                cancellationToken);
+
+            response.EnsureSuccessStatusCode();
+
+            return await response.Content.ReadAsStringAsync(cancellationToken);
+        }
+
         HttpRequestMessage CreateRequest(
            string url,
            string referer)
