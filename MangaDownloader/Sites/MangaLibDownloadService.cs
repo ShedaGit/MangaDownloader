@@ -1,4 +1,5 @@
 ﻿using MangaDownloader.Core;
+using MangaDownloader.Extensions;
 using MangaDownloader.Models;
 using MangaDownloader.Options;
 
@@ -44,11 +45,23 @@ namespace MangaDownloader.Sites
 
         public async Task DownloadMangaAsync(string url, CancellationToken token = default)
         {
-            var title = await _Client.GetTitleAsync(url, token);
+            var title = await BackOffPolling.PollAsync(
+                    () => _Client.GetTitleAsync(url, token),
+                    status => status is not null,
+                    maxAttempts: 10,
+                    initialDelay: TimeSpan.FromSeconds(1),
+                    maxDelay: TimeSpan.FromSeconds(10),
+                    token);
 
             Console.WriteLine($"Manga: {title}");
 
-            var chapters = await _Client.GetChaptersV2Async(url, title, token);
+            var chapters = await BackOffPolling.PollAsync(
+                    () => _Client.GetChaptersV2Async(url, title, token),
+                    status => status is not null,
+                    maxAttempts: 10,
+                    initialDelay: TimeSpan.FromSeconds(1),
+                    maxDelay: TimeSpan.FromSeconds(10),
+                    token);
 
             var selectedChapters = _ChapterSelector.Select(chapters);
 
@@ -62,8 +75,14 @@ namespace MangaDownloader.Sites
 
             foreach (var branch in branches)
             {
-                var contentByBranch = await _Client.GetChapterV2Async(url, chapter, branch, token);
-                
+                var contentByBranch = await BackOffPolling.PollAsync(
+                        () => _Client.GetChapterV2Async(url, chapter, branch, token),
+                        status => status is not null,
+                        maxAttempts: 10,
+                        initialDelay: TimeSpan.FromSeconds(1),
+                        maxDelay: TimeSpan.FromSeconds(10),
+                        token);
+
                 var translators = string.IsNullOrWhiteSpace(contentByBranch.Translators)
                         ? "Unknown"
                         : $"{contentByBranch.Translators}";
@@ -71,10 +90,19 @@ namespace MangaDownloader.Sites
                 Console.WriteLine($"Chapter: {chapter.Name} {chapter.Volume}-{chapter.Number}");
                 Console.WriteLine($"Translation: {translators ?? "Unknown"}");
                 
-                var files = await DownloadBranchAsync(url, contentByBranch, token);
+                var files = await BackOffPolling.PollAsync(
+                        () => DownloadBranchAsync(url, contentByBranch, token),
+                        status => status is not null,
+                        maxAttempts: 10,
+                        initialDelay: TimeSpan.FromSeconds(1),
+                        maxDelay: TimeSpan.FromSeconds(10),
+                        token);
+
                 var convertedFiles = await ConvertImagesAsync(files, token);
                 var chapterPack = PackFiles(convertedFiles);
                 await ArchiveAsync(contentByBranch, chapterPack, token);
+
+                await Task.Delay(TimeSpan.FromMilliseconds(_Options.Download.RequestDelayMilliseconds), token);
             }
         }
 

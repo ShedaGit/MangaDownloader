@@ -88,7 +88,9 @@ namespace MangaDownloader.Options
     {
         public int MaxConcurrency { get; set; } = 4;
 
-        public int Retries { get; set; } = 3;
+        public int Retries { get; set; } = 4;
+
+        public int RequestDelayMilliseconds { get; set; } = 500;
     }
 
     public sealed class ImageOptions
