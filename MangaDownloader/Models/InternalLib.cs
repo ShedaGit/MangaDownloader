@@ -41,6 +41,8 @@
 
         public string? Translators { get; init; }
 
+        public string Volume { get; init; } = "";
+
         public double Number { get; init; }
 
         public string Language { get; init; } = "";

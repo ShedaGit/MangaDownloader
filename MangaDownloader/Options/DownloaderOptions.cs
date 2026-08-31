@@ -126,6 +126,10 @@ namespace MangaDownloader.Options
         public bool Overwrite { get; set; } = false;
 
         public bool GroupTranslationsByTeam { get; set; } = false;
+
+        public bool AddTitleToTeamFolder { get; set; } = false;
+
+        public bool AddVolumeNumber { get; set; } = false;
     }
 
     //TODO

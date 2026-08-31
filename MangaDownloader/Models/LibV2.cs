@@ -100,8 +100,8 @@ namespace MangaDownloader.Models
         [JsonPropertyName("name")]
         public string? Name { get; set; }
 
-        [JsonPropertyName("slug")]
-        public string Slug { get; set; } = "";
+        //[JsonPropertyName("slug")]
+        //public string Slug { get; set; } = "";
 
         [JsonPropertyName("branch_id")]
         public int? BranchId { get; set; }
@@ -121,8 +121,8 @@ namespace MangaDownloader.Models
         [JsonPropertyName("image")]
         public string Image { get; set; } = "";
 
-        [JsonPropertyName("slug")]
-        public int Slug { get; set; }
+        //[JsonPropertyName("slug")]
+        //public int Slug { get; set; }
 
         [JsonPropertyName("external")]
         public int External { get; set; }

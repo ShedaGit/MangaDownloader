@@ -257,7 +257,7 @@ namespace MangaDownloader.Sites
                 })
                 .ToList();
 
-            var translators = string.Join(" | ", branch.Teams.Select(team => team.Name));
+            var translators = string.Join(" & ", branch.Teams.Select(team => team.Name));
 
             if (TranslationSelector.IsUnknownTranslators(translators))
                 translators = null;
@@ -267,6 +267,7 @@ namespace MangaDownloader.Sites
                 Title = chapter.Title,
                 Name = chapter.Name,
                 Translators = translators,
+                Volume = chapter.Volume,
                 Number = chapter.Number,
                 Language = "ru",
                 Pages = pages

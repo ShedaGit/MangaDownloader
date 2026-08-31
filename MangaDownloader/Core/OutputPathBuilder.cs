@@ -33,6 +33,11 @@ namespace MangaDownloader.Core
 
         string BuildChapterFileName(MangaLibChapterContent content)
         {
+            string? volume = null;
+
+            if (_Options.AddVolumeNumber && !string.IsNullOrWhiteSpace(content.Volume))
+                volume = $"{Sanitize(content.Volume)}-";
+
             var chapter = content.Number.ToString("0.###");
 
             var title = string.IsNullOrWhiteSpace(content.Name)
@@ -43,10 +48,15 @@ namespace MangaDownloader.Core
                 ? null
                 : $" ({Sanitize(content.Translators)})";
 
-            var fileName = $"{chapter}{title}{translators}.{_Options.Extension}";
+            var fileName = $"{volume}{chapter}{title}{translators}.{_Options.Extension}";
 
             if (_Options.GroupTranslationsByTeam && translators is not null)
-                fileName = Path.Combine(Sanitize(content.Translators.NotNull()), fileName);
+            {
+                if (_Options.AddTitleToTeamFolder)
+                    fileName = Path.Combine($"{Sanitize(content.Title)} ({Sanitize(content.Translators.NotNull())})", fileName);
+                else
+                    fileName = Path.Combine(Sanitize(content.Translators.NotNull()), fileName);
+            }
 
             return fileName;
         }
