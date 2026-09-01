@@ -4,6 +4,8 @@ namespace MangaDownloader.Options
 {
     public sealed class DownloaderOptions
     {
+        public BasePipeline Pipeline { get; set; }
+
         public MangaOptions Manga { get; set; } = new();
 
         public ApiOptions Api { get; set; } = new();
@@ -14,7 +16,16 @@ namespace MangaDownloader.Options
 
         public ArchiveOptions Archive { get; set; } = new();
 
+        public ArchiveConverterOptions ArchiveConverter { get; set; } = new();
+
         public LogOptions Log { get; set; } = new();
+    }
+
+    public enum BasePipeline
+    {
+        Download,
+        ArchiveConversion,
+        ImageConversion,
     }
 
     public sealed class MangaOptions
@@ -142,5 +153,55 @@ namespace MangaDownloader.Options
         public string MinimumLevel { get; set; } = "Information";
 
         public bool Console { get; set; } = false;
+    }
+
+    public sealed class ArchiveConverterOptions
+    {
+        public string InputDirectory { get; set; } = "Downloads\\Archive\\in";
+
+        public string OutputDirectory { get; set; } = "Downloads\\Archive\\out";
+
+        public ArchiveSplitMode SplitMode { get; set; } =
+            ArchiveSplitMode.ByVolume;
+
+        public VolumeMode VolumeMode { get; set; } =
+            VolumeMode.ByName;
+
+        public ImageLayout ImageLayout { get; set; } =
+            ImageLayout.Folder;
+
+        /// <summary>
+        /// Used when VolumeMode == ByChapterCount.
+        ///
+        /// Example:
+        /// 10 means every 10 chapters become a volume.
+        /// </summary>
+        public int ChaptersPerVolume { get; set; } = 10;
+
+        /// <summary>
+        /// Maximum number of output archives being created simultaneously.
+        /// Has effect when SplitMode == ByVolume.
+        /// </summary>
+        public int MaxConcurrency { get; set; } = 2;
+
+        public string OutputExtension { get; set; } = "cbz";
+    }
+
+    public enum ArchiveSplitMode
+    {
+        ByVolume,
+        ByArchive
+    }
+
+    public enum VolumeMode
+    {
+        ByName,
+        ByChapterCount
+    }
+
+    public enum ImageLayout
+    {
+        Folder,
+        Flat
     }
 }

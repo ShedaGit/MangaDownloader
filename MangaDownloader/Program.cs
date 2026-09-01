@@ -1,5 +1,12 @@
-﻿using System.Text;
+﻿using System.Diagnostics;
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+using MangaDownloader.Core;
+using MangaDownloader.Extensions;
+using MangaDownloader.Models;
 using MangaDownloader.Sites;
+using MangaDownloader.Tests;
 
 namespace MangaDownloader
 {
@@ -21,19 +28,30 @@ namespace MangaDownloader
                     cts.Cancel();
                 };
 
-                using var httpClient = new HttpClient();
 
                 var options = ConfigurationLoader.Load(args);
 
+                var archConv = new MangaArchiveConverter(options.ArchiveConverter);
+
+                using var httpClient = new HttpClient();
                 var downloadService = new MangaLibDownloadService(httpClient, options);
 
-                Console.WriteLine("Starting download.");
+                var task = options.Pipeline switch
+                {
+                    Options.BasePipeline.Download => downloadService.DownloadAsync(token),
+                    Options.BasePipeline.ArchiveConversion => archConv.ConvertAsync(token),
+                    Options.BasePipeline.ImageConversion => throw new NotImplementedException(),
+                    _ => throw new NotSupportedException($""),
+                };
+
+
+                Console.WriteLine("Starting service.");
                 var start = DateTime.UtcNow;
 
-                await downloadService.DownloadAsync(token);
+                await task;
 
                 var elapsed = DateTime.UtcNow - start;
-                Console.WriteLine($"Download complete in {elapsed}.");
+                Console.WriteLine($"Work complete in {elapsed}.");
             }
             catch (OperationCanceledException)
             {

@@ -32,13 +32,23 @@ namespace MangaDownloader
 
         static void Validate(DownloaderOptions options)
         {
+            if (options.Pipeline == BasePipeline.ArchiveConversion)
+            {
+                if (options.ArchiveConverter.MaxConcurrency <= 0)
+                    throw new InvalidOperationException($"{nameof(options.ArchiveConverter.MaxConcurrency)} cannot be negative");
+
+                if (options.ArchiveConverter.VolumeMode == VolumeMode.ByChapterCount && options.ArchiveConverter.ChaptersPerVolume <= 0)
+                    throw new InvalidOperationException($"{nameof(options.ArchiveConverter.ChaptersPerVolume)} cannot be negative");
+                return;
+            }
+
             if (options.Manga.Urls.Count == 0)
                 throw new InvalidOperationException("No manga URLs configured");
 
-            if (options.Download.MaxConcurrency < 0)
+            if (options.Download.MaxConcurrency <= 0)
                 throw new InvalidOperationException($"{nameof(options.Download.MaxConcurrency)} cannot be negative");
 
-            if (options.Image.MaxConcurrency < 0)
+            if (options.Image.MaxConcurrency <= 0)
                 throw new InvalidOperationException($"{nameof(options.Download.MaxConcurrency)} cannot be negative");
 
             if (options.Download.Retries < 0)
