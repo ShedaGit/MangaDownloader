@@ -71,6 +71,17 @@ namespace MangaDownloader.Core
                 };
             }
 
+            if (_Options.ConvertFrom.SingleOrDefault() == ImageFormat.Unknown)
+            {
+                return new FormattedImage
+                {
+                    SourceFormat = sourceFormat,
+                    Format = sourceFormat,
+                    Data = data,
+                    SourceData = data,
+                };
+            }
+
             try
             {
                 using var image = new MagickImage(data);
@@ -179,6 +190,18 @@ namespace MangaDownloader.Core
 
             if (IsAvif(data))
                 return ImageFormat.Avif;
+
+            if (data.Length >= 6 
+                && data[0] == (byte)'G' 
+                && data[1] == (byte)'I' 
+                && data[2] == (byte)'F' 
+                && data[3] == (byte)'8' 
+                && (data[4] == (byte)'7' 
+                || data[4] == (byte)'9') 
+                && data[5] == (byte)'a')
+            {
+                return ImageFormat.Gif;
+            }
 
             return ImageFormat.Unknown;
 

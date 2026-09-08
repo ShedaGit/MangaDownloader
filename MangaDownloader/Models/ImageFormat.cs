@@ -6,6 +6,7 @@
         Jpeg,
         Png,
         WebP,
-        Avif
+        Avif,
+        Gif
     }
 }
