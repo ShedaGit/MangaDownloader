@@ -97,6 +97,8 @@ namespace MangaDownloader.Options
 
         public string ImageFallbackServer { get; set; } = "https://img3.cdnlibs.org";
 
+        public string BaseReferer { get; set; } = "https://mangalib.me/";
+
         public string? Token { get; set; }
 
         public int SiteId { get; set; } = 1;
@@ -112,7 +114,8 @@ namespace MangaDownloader.Options
 
         public int Retries { get; set; } = 4;
 
-        public int RequestDelayMilliseconds { get; set; } = 500;
+        public int ChapterDelayFromMs { get; set; } = 1500;
+        public int ChapterDelayToMs { get; set; } = 3000;
     }
 
     public sealed class ImageOptions
