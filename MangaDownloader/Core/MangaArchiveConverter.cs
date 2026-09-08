@@ -1,5 +1,6 @@
 ﻿using System.IO.Compression;
 using System.Text.RegularExpressions;
+using MangaDownloader.Extensions;
 using MangaDownloader.Models;
 using MangaDownloader.Options;
 
@@ -52,7 +53,7 @@ namespace MangaDownloader.Core
 
             var mangaName = Path.GetFileName(inputDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
 
-            var outputDirectoryByManga = Path.Combine(_Options.OutputDirectory, Sanitize(mangaName));
+            var outputDirectoryByManga = Path.Combine(_Options.OutputDirectory, mangaName.Sanitize());
 
             Directory.CreateDirectory(outputDirectoryByManga);
 
@@ -104,7 +105,7 @@ namespace MangaDownloader.Core
         {
             var archiveName = Path.GetFileNameWithoutExtension(inputFile);
 
-            var outputDirectory = Path.Combine(outputDirectoryByManga, Sanitize(archiveName));
+            var outputDirectory = Path.Combine(outputDirectoryByManga, archiveName.Sanitize());
 
             Directory.CreateDirectory(outputDirectory);
 
@@ -247,7 +248,7 @@ namespace MangaDownloader.Core
         {
             var volumeName = $"Volume {group.Volume}";
 
-            var outputPath = Path.Combine(outputDirectoryByManga, $"{Sanitize(volumeName)}.{_Options.OutputExtension}");
+            var outputPath = Path.Combine(outputDirectoryByManga, $"{volumeName.Sanitize()}.{_Options.OutputExtension}");
 
             Console.WriteLine($"Creating {Path.GetFileName(outputPath)}");
 
@@ -326,8 +327,8 @@ namespace MangaDownloader.Core
 
             return layout switch
             {
-                ImageLayout.Flat => $"{Sanitize(archiveName)}_{Sanitize(name)}{extension}",
-                ImageLayout.Folder => Path.Combine(Sanitize(archiveName), $"{Sanitize(name)}{extension}"),
+                ImageLayout.Flat => $"{archiveName.Sanitize()}_{name.Sanitize()}{extension}",
+                ImageLayout.Folder => Path.Combine(archiveName.Sanitize(), $"{name.Sanitize()}{extension}"),
                 _ => throw new NotSupportedException($"{layout} is not supported")
             };
         }
@@ -349,14 +350,6 @@ namespace MangaDownloader.Core
                    || extension.Equals(".png", StringComparison.OrdinalIgnoreCase)
                    || extension.Equals(".webp", StringComparison.OrdinalIgnoreCase)
                    || extension.Equals(".avif", StringComparison.OrdinalIgnoreCase);
-        }
-
-        static string Sanitize(string value)
-        {
-            foreach (var character in Path.GetInvalidFileNameChars())
-                value = value.Replace(character, '_');
-
-            return value.Trim();
         }
 
         static int VolumeComparerKey(string volume)

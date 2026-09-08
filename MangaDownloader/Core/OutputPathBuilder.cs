@@ -15,7 +15,7 @@ namespace MangaDownloader.Core
 
         public string BuildChapterPath(MangaLibChapterContent content)
         {
-            var mangaDirectory = Path.Combine(_Options.OutputDirectory, Sanitize(content.Title));
+            var mangaDirectory = Path.Combine(_Options.OutputDirectory, content.Title.Sanitize());
 
             var fileName = BuildChapterFileName(content);
 
@@ -24,7 +24,7 @@ namespace MangaDownloader.Core
 
         public string BuildSourceChapterPath(MangaLibChapterContent content)
         {
-            var mangaDirectory = Path.Combine(_Options.OutputDirectory, "Source", Sanitize(content.Title));
+            var mangaDirectory = Path.Combine(_Options.OutputDirectory, "Source", content.Title.Sanitize());
 
             var fileName = BuildChapterFileName(content);
 
@@ -36,37 +36,29 @@ namespace MangaDownloader.Core
             string? volume = null;
 
             if (_Options.AddVolumeNumber && !string.IsNullOrWhiteSpace(content.Volume))
-                volume = $"{Sanitize(content.Volume)}-";
+                volume = $"{content.Volume.Sanitize()}-";
 
             var chapter = content.Number.ToString("0.###");
 
             var title = string.IsNullOrWhiteSpace(content.Name)
                 ? null
-                : $" - {Sanitize(content.Name)}";
+                : $" - {content.Name.Sanitize()}";
 
             var translators = string.IsNullOrWhiteSpace(content.Translators)
                 ? null
-                : $" ({Sanitize(content.Translators)})";
+                : $" ({content.Translators.Sanitize()})";
 
             var fileName = $"{volume}{chapter}{title}{translators}.{_Options.Extension}";
 
             if (_Options.GroupTranslationsByTeam && translators is not null)
             {
                 if (_Options.AddTitleToTeamFolder)
-                    fileName = Path.Combine($"{Sanitize(content.Title)} ({Sanitize(content.Translators.NotNull())})", fileName);
+                    fileName = Path.Combine($"{content.Title.Sanitize()} ({content.Translators.NotNull().Sanitize()})", fileName);
                 else
-                    fileName = Path.Combine(Sanitize(content.Translators.NotNull()), fileName);
+                    fileName = Path.Combine(content.Translators.NotNull().Sanitize(), fileName);
             }
 
             return fileName;
-        }
-
-        static string Sanitize(string value)
-        {
-            foreach (var character in Path.GetInvalidFileNameChars())
-                value = value.Replace(character, '_');
-
-            return value.Trim();
         }
     }
 }
