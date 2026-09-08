@@ -6,6 +6,8 @@ namespace MangaDownloader.Options
     {
         public BasePipeline Pipeline { get; set; }
 
+        public string StateFilePath { get; set; } = "download-state.json";
+
         public MangaOptions Manga { get; set; } = new();
 
         public ApiOptions Api { get; set; } = new();
@@ -19,6 +21,8 @@ namespace MangaDownloader.Options
         public ArchiveConverterOptions ArchiveConverter { get; set; } = new();
 
         public LogOptions Log { get; set; } = new();
+
+        public DownloadState State { get; set; } = null!;
     }
 
     public enum BasePipeline
