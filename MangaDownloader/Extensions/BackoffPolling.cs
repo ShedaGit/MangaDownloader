@@ -31,6 +31,9 @@
                 }
                 catch (Exception ex) when (attempt < maxAttempts)
                 {
+                    if (ex.Message.Contains("404 (Not Found)"))
+                        throw;
+
                     Console.WriteLine(
                         $"Attempt {attempt}/{maxAttempts} failed: {ex.Message}. " +
                         $"Retrying in {delay.TotalSeconds:0.#}s...");
