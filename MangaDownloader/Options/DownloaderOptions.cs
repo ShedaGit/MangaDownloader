@@ -91,8 +91,11 @@ namespace MangaDownloader.Options
 
     public sealed class ApiOptions
     {
-        public string BaseUrl { get; set; } = "https://api2.mangalib.me/api";//"https://api.cdnlibs.org/api";
+        //"https://api.cdnlibs.org/api";
+        //"https://hapi.hentaicdn.org/api"
+        public string BaseUrl { get; set; } = "https://api2.mangalib.me/api";
 
+        //"https://img3.hentaicdn.org/"
         public string ImageServer { get; set; } = "https://img2.imglib.info";
 
         public string ImageFallbackServer { get; set; } = "https://img3.cdnlibs.org";
