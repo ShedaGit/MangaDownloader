@@ -28,8 +28,11 @@ namespace MangaDownloader.Options
     public enum BasePipeline
     {
         Download,
+        DownloadZazaza,
+        DownloadMissing,
         ArchiveConversion,
         ImageConversion,
+        UpdateState
     }
 
     public sealed class MangaOptions
