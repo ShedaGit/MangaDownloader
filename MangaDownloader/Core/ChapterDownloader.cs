@@ -23,6 +23,8 @@ namespace MangaDownloader.Core
             var result = new DownloadedPage[pages.Count];
             var completed = 0;
 
+            var limiter = new RequestRateLimiter(_Options.PageRateLimit);
+            
             using var semaphore = new SemaphoreSlim(_Options.MaxConcurrency);
 
             var tasks = pages.Select(async (page, index) =>
@@ -31,9 +33,14 @@ namespace MangaDownloader.Core
 
                 try
                 {
-                    var data = await DownloadPageAsync(
-                        page.Url,
-                        referer,
+                    if (_Options.PageRateLimit > 0)
+                        await limiter.WaitBeforeRequestAsync(cancellationToken);
+
+                    var data = await BackOffPolling.PollAsync(() => DownloadPageAsync(page.Url, referer, cancellationToken),
+                        status => status is not null,
+                        maxAttempts: 100,
+                        initialDelay: TimeSpan.FromSeconds(1),
+                        maxDelay: TimeSpan.FromSeconds(600),
                         cancellationToken);
 
                     result[index] = new DownloadedPage
@@ -107,7 +114,7 @@ namespace MangaDownloader.Core
                     if (attempt >= _Options.Retries)
                         break;
 
-                    await Task.Delay(TimeSpan.FromSeconds((attempt + 1) * 2),
+                    await Task.Delay(TimeSpan.FromSeconds((attempt + 2) * 2),
                         cancellationToken);
                 }
             }
@@ -115,6 +122,44 @@ namespace MangaDownloader.Core
             throw new HttpRequestException(
                 $"Failed to download page: {url}",
                 lastException);
+        }
+
+    }
+
+    public class RequestRateLimiter
+    {
+        readonly int _RequestsPerBatch;
+        static readonly TimeSpan _BatchDelay = TimeSpan.FromSeconds(1.5);
+
+        int _RequestCount;
+        readonly SemaphoreSlim _BatchLock = new(1, 1);
+
+        public RequestRateLimiter(int limit)
+        {
+            _RequestsPerBatch = limit;
+        }
+
+        internal async Task WaitBeforeRequestAsync(CancellationToken cancellationToken)
+        {
+            await _BatchLock.WaitAsync(cancellationToken);
+
+            try
+            {
+                if (_RequestCount >= _RequestsPerBatch)
+                {
+                    _RequestCount = 0;
+
+                    var jitter = Random.Shared.NextDouble() * 0.4 - 0.2;
+
+                    await Task.Delay(_BatchDelay * (1 + jitter), cancellationToken);
+                }
+
+                _RequestCount++;
+            }
+            finally
+            {
+                _BatchLock.Release();
+            }
         }
     }
 }

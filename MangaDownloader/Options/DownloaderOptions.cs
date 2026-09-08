@@ -101,6 +101,8 @@ namespace MangaDownloader.Options
 
     public sealed class DownloadOptions
     {
+        public int PageRateLimit { get; set; } = 9;
+
         public int MaxConcurrency { get; set; } = 4;
 
         public int Retries { get; set; } = 4;
