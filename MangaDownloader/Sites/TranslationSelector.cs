@@ -91,6 +91,26 @@ namespace MangaDownloader.Sites
         }
 
         public static bool IsUnknownTranslators(string translators) 
-            => "Неизвестный".InvariantEquals(translators) || "Unknown".InvariantEquals(translators);
+            => "Неизвестный".InvariantEquals(translators) || "Unknown".InvariantEquals(translators) || string.IsNullOrWhiteSpace(translators);
+
+        public static string? GetTranslators(MangaBranch branch)
+        {
+            var translators = string.Join(" & ", branch.Teams.Select(team => Sanitize(team.Name)));
+
+            if (IsUnknownTranslators(translators))
+                translators = null;
+
+            return translators;
+        }
+
+        static string Sanitize(string title)
+        {
+            var invalidChars = Path.GetInvalidFileNameChars();
+
+            return string.Concat(
+                    title.Select(c =>
+                        invalidChars.Contains(c) ? '_' : c))
+                .Trim();
+        }
     }
 }
