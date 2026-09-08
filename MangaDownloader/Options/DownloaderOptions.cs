@@ -92,6 +92,8 @@ namespace MangaDownloader.Options
 
         public string ImageServer { get; set; } = "https://img2.imglib.info";
 
+        public string ImageFallbackServer { get; set; } = "https://img3.cdnlibs.org";
+
         public string? Token { get; set; }
 
         public int SiteId { get; set; } = 1;

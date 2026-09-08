@@ -20,7 +20,7 @@ namespace MangaDownloader.Sites
         public MangaLibDownloadService(HttpClient httpClient, DownloaderOptions options)
         {
             _Client = new(httpClient, options.Api);
-            _Downloader = new(httpClient, options.Download);
+            _Downloader = new(httpClient, options.Download, options.Api);
             _Converter = new(options.Image);
             _ChapterSelector = new(options.Manga.Chapters);
             _TranslationSelector = new(options.Manga.Branches);

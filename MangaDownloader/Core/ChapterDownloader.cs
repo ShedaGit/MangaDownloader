@@ -1,4 +1,6 @@
-﻿using MangaDownloader.Models;
+﻿using System.Net.Http.Headers;
+using MangaDownloader.Extensions;
+using MangaDownloader.Models;
 using MangaDownloader.Options;
 
 namespace MangaDownloader.Core
@@ -7,11 +9,14 @@ namespace MangaDownloader.Core
     {
         readonly HttpClient _HttpClient;
         readonly DownloadOptions _Options;
+        readonly ApiOptions _ApiOptions;
+        readonly object _lock = new();
 
-        public ChapterDownloader(HttpClient httpClient, DownloadOptions download)
+        public ChapterDownloader(HttpClient httpClient, DownloadOptions download, ApiOptions apiOptions)
         {
             _HttpClient = httpClient;
             _Options = download;
+            _ApiOptions = apiOptions;
         }
 
         public async Task<IReadOnlyList<DownloadedPage>> DownloadAsync(
@@ -109,6 +114,33 @@ namespace MangaDownloader.Core
                     ex is HttpRequestException ||
                     ex is IOException)
                 {
+                    bool hasInternet = false;
+                    try
+                    {
+                        using var ping = new System.Net.NetworkInformation.Ping();
+
+                        var reply = await ping.SendPingAsync("8.8.8.8", 3000);
+
+                        hasInternet = reply.Status == System.Net.NetworkInformation.IPStatus.Success;
+                    }
+                    catch
+                    {
+                        Console.WriteLine("No internet access.");
+                    }
+
+                    if (hasInternet && ((attempt > 2 && (ex.Message.Contains("500 (Internal Server Error).")) || ex.Message.Contains("504 (Connection Timed Out)."))))
+                    {
+                        var fallbackServer = url.Replace(_ApiOptions.ImageServer, _ApiOptions.ImageFallbackServer);
+
+                        var content = $"\"{url}\" to \"{fallbackServer}\"{Environment.NewLine}";
+                        lock (_lock)
+                        {
+                            File.AppendAllText("logs\\substitutions.txt", content);
+                        } 
+
+                        url = fallbackServer;
+                    }
+
                     lastException = ex;
 
                     if (attempt >= _Options.Retries)
