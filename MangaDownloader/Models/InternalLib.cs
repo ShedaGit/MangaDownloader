@@ -17,6 +17,21 @@
         public IReadOnlyList<MangaBranch> Branches { get; init; } = [];
     }
 
+    public sealed class MangaLibMeta
+    {
+        public string Slug { get; set; } = "";
+
+        public string? ReleaseStatus { get; set; }
+
+        public string? TranslationStatus { get; set; }
+
+        public string? Summary { get; set; }
+
+        public List<string> Genres { get; set; } = [];
+
+        public List<string> Tags { get; set; } = [];
+    }
+
     public sealed class MangaBranch
     {
         public int Id { get; init; }
@@ -48,6 +63,8 @@
         public string Language { get; init; } = "";
 
         public IReadOnlyList<MangaLibPage> Pages { get; init; } = [];
+
+        public bool? IsOpen { get; init; }
     }
 
     public sealed class MangaLibPage
