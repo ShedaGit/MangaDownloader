@@ -53,9 +53,9 @@ namespace MangaDownloader.Sites
                     }
                     catch (Exception ex)
                     {
+                        Console.WriteLine($"{ex.Message}{Environment.NewLine}Stack:{ex.StackTrace}");
                         File.AppendAllText("logs\\errors.txt", $"\"{url}\"{Environment.NewLine}");
                         File.AppendAllText("logs\\exceptions.txt", $"{url}{Environment.NewLine}{ex.Message}{Environment.NewLine}Stack:{ex.StackTrace}{Environment.NewLine}");
-                        Console.WriteLine($"{ex.Message}{Environment.NewLine}Stack:{ex.StackTrace}");
                     }
                 }
             }
@@ -169,6 +169,7 @@ namespace MangaDownloader.Sites
                     if (convertedFiles.Any(i => i.SourceFormat == ImageFormat.Unknown))
                     {
                         var content = $"Chapter {chapter.Volume}-{chapter.Number} in manga '{chapter.Title}' contains corrupted images.{Environment.NewLine}";
+                        Console.WriteLine(content);
                         File.AppendAllText("logs\\corrupted.txt", content);
                     }
 
@@ -292,6 +293,7 @@ namespace MangaDownloader.Sites
                 if (convertedFiles.Any(i => i.SourceFormat == ImageFormat.Unknown))
                 {
                     var content = $"Chapter {chapter.Volume}-{chapter.Number} in manga '{chapter.Title}' contains corrupted images.{Environment.NewLine}";
+                    Console.WriteLine(content);
                     File.AppendAllText("logs\\corrupted.txt", content);
                 }
 

@@ -135,6 +135,7 @@ namespace MangaDownloader.Core
                         var content = $"\"{url}\" to \"{fallbackServer}\"{Environment.NewLine}";
                         lock (_lock)
                         {
+                            Console.WriteLine(content);
                             File.AppendAllText("logs\\substitutions.txt", content);
                         } 
 

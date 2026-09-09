@@ -37,9 +37,9 @@ public class MangaStateWriter
                 }
                 catch (Exception ex)
                 {
+                    Console.WriteLine($"{ex.Message}{Environment.NewLine}Stack:{ex.StackTrace}");
                     File.AppendAllText("logs\\errors.txt", $"\"{url}\"{Environment.NewLine}");
                     File.AppendAllText("logs\\exceptions.txt", $"{url}{Environment.NewLine}{ex.Message}{Environment.NewLine}Stack:{ex.StackTrace}{Environment.NewLine}");
-                    Console.WriteLine($"{ex.Message}{Environment.NewLine}Stack:{ex.StackTrace}");
                 }
             }
 
