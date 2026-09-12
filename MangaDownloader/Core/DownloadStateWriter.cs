@@ -26,7 +26,11 @@ public sealed class DownloadStateWriter : IDisposable
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        Converters =
+        {
+            new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)
+        }
     };
 
     public DownloadStateWriter(
@@ -92,6 +96,15 @@ public sealed class DownloadStateWriter : IDisposable
         manga.Summary = meta.Summary;
         manga.Genres = [.. meta.Genres];
         manga.Tags = [.. meta.Tags];
+    }
+
+    public void SetSpecialValue(string mangaName, string specialValue)
+    {
+        ThrowIfDisposed();
+
+        var manga = GetOrCreateManga(mangaName);
+
+        manga.SpecialValue = specialValue;
     }
 
     public void MarkDownloaded(

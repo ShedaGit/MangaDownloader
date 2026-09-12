@@ -71,64 +71,121 @@ namespace MangaDownloader.Sites
 
             foreach (var downloadedManga in states)
             {
-                var downloadMeta = new DownloadMeta(downloadedManga.Title, downloadedManga.Slug, downloadedManga.SpecialValue);
+                try
+                {
+                    var downloadMeta = new DownloadMeta(downloadedManga.Title, downloadedManga.Slug, downloadedManga.SpecialValue);
 
-                var title = await BackOffPolling.PollAsync(
-                        () => _Client.GetTitleAsync(downloadMeta, token),
-                        status => status is not null,
-                        maxAttempts: 100,
-                        initialDelay: TimeSpan.FromSeconds(1),
-                        maxDelay: TimeSpan.FromSeconds(10),
-                        token);
+                    var meta = await EnsureTitle(downloadMeta, token);
 
-                var meta = await BackOffPolling.PollAsync(
-                        () => _Client.GetMetaAsync(downloadMeta, token),
-                        status => status is not null,
-                        maxAttempts: 100,
-                        initialDelay: TimeSpan.FromSeconds(1),
-                        maxDelay: TimeSpan.FromSeconds(10),
-                        token);
+                    await DownloadMangaAsync(meta, token);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"{ex.Message}{Environment.NewLine}Stack:{ex.StackTrace}");
+                    File.AppendAllText("logs\\errors.txt", $"\"{downloadedManga.Slug}\"{Environment.NewLine}");
+                    File.AppendAllText("logs\\exceptions.txt", $"{downloadedManga.Slug}{Environment.NewLine}{ex.Message}{Environment.NewLine}Stack:{ex.StackTrace}{Environment.NewLine}");
+                }
+            }
+        }
 
-                var chapters = await BackOffPolling.PollAsync(
-                    () => _Client.GetChaptersByEndpointAsync(downloadMeta, token),
+        public async Task DownloadByEndpoint(CancellationToken token = default)
+        {
+            foreach (var url in _Options.Manga.Urls)
+            {
+                try
+                {
+                    var temp = ParseUrlToMeta(url, string.Empty);
+
+                    var meta = await EnsureTitle(temp, token);
+
+                    await DownloadMangaAsync(meta, token);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"{ex.Message}{Environment.NewLine}Stack:{ex.StackTrace}");
+                    File.AppendAllText("logs\\errors.txt", $"\"{url}\"{Environment.NewLine}");
+                    File.AppendAllText("logs\\exceptions.txt", $"{url}{Environment.NewLine}{ex.Message}{Environment.NewLine}Stack:{ex.StackTrace}{Environment.NewLine}");
+                }
+            }
+        }
+
+        async Task<DownloadMeta> EnsureTitle(DownloadMeta meta, CancellationToken token)
+        {
+            var title = await BackOffPolling.PollAsync(
+                () => _Client.GetTitleAsync(meta, token),
+                status => status is not null,
+                maxAttempts: 100,
+                initialDelay: TimeSpan.FromSeconds(1),
+                maxDelay: TimeSpan.FromSeconds(10),
+                token);
+
+            return meta.Title.Equals(title, StringComparison.Ordinal) 
+                ? meta 
+                : new DownloadMeta(title, meta.Slug, meta.SpecialValue);
+        }
+
+        async Task DownloadMangaAsync(DownloadMeta downloadMeta, CancellationToken token)
+        {
+            Console.WriteLine($"Manga: {downloadMeta.Title}");
+
+            var meta = await BackOffPolling.PollAsync(
+                    () => _Client.GetMetaAsync(downloadMeta, token),
                     status => status is not null,
                     maxAttempts: 100,
                     initialDelay: TimeSpan.FromSeconds(1),
                     maxDelay: TimeSpan.FromSeconds(10),
                     token);
 
-                _StateWriter.SetSourceChapters(
-                    downloadedManga.Title,
-                    chapters
-                        .SelectMany(chapter => chapter.Branches.Select(branch =>
-                            new SourceChapter
-                            {
-                                Volume = double.Parse(
-                                    chapter.Volume,
-                                    CultureInfo.InvariantCulture),
+            var chapters = await BackOffPolling.PollAsync(
+                () => _Client.GetChaptersByEndpointAsync(downloadMeta, token),
+                status => status is not null,
+                maxAttempts: 100,
+                initialDelay: TimeSpan.FromSeconds(1),
+                maxDelay: TimeSpan.FromSeconds(10),
+                token);
 
-                                Number = chapter.Number,
-                                NumberRaw = chapter.NumberRaw,
-                                BranchId = TranslationSelector.GetTranslators(branch),
+            _StateWriter.SetSourceChapters(
+                downloadMeta.Title,
+                chapters
+                    .SelectMany(chapter => chapter.Branches.Select(branch =>
+                        new SourceChapter
+                        {
+                            Volume = double.Parse(
+                                chapter.Volume,
+                                CultureInfo.InvariantCulture),
 
-                                IsOpen = true
-                            })));
+                            Number = chapter.Number,
+                            NumberRaw = chapter.NumberRaw,
+                            BranchId = TranslationSelector.GetTranslators(branch),
 
-                _StateWriter.SetMeta(title, meta);
+                            IsOpen = true
+                        })));
 
-                _StateWriter.ScanDownloadedFiles(downloadedManga.Title);
+            _StateWriter.SetMeta(downloadMeta.Title, meta);
 
-                try
-                {
-                    await DownloadMissingChapters(downloadMeta, chapters, token);
-                }
-                finally
-                {
-                    _StateWriter.ScanDownloadedFiles(downloadedManga.Title);
-                }
+            if (false == downloadMeta.SpecialValue.IsNullOrWhiteSpace())
+                _StateWriter.SetSpecialValue(downloadMeta.Title, downloadMeta.SpecialValue);
 
-                _StateWriter.Save();
+            _StateWriter.ScanDownloadedFiles(downloadMeta.Title);
+
+            try
+            {
+                await DownloadMissingChapters(downloadMeta, chapters, token);
             }
+            finally
+            {
+                _StateWriter.ScanDownloadedFiles(downloadMeta.Title);
+            }
+
+            _StateWriter.Save();
         }
 
         async Task DownloadMissingChapters(DownloadMeta downloadMeta, IReadOnlyList<MangaLibChapter> chapters, CancellationToken token)
@@ -157,7 +214,6 @@ namespace MangaDownloader.Sites
                             initialDelay: TimeSpan.FromSeconds(1),
                             maxDelay: TimeSpan.FromSeconds(10),
                             token);
-
 
                     if (contentByBranch.Pages.Count == 0 || contentByBranch.IsOpen == false)
                     {
@@ -269,7 +325,6 @@ namespace MangaDownloader.Sites
 
             foreach (var branch in branches)
             {
-                //TODO брать из _StateWriter
                 if (IsBranchDownloaded(chapter, branch))
                 {
                     Console.WriteLine($"Chapter {chapter.Volume}-{chapter.Number} {chapter.Name} already exists, skipping.");
@@ -412,7 +467,7 @@ namespace MangaDownloader.Sites
                                 && ch.BranchId == TranslationSelector.GetTranslators(branch));
         }
 
-        bool NumbersEqual(DownloadedChapter x, MangaLibChapter y) 
+        bool NumbersEqual(DownloadedChapter x, MangaLibChapter y)
             => x.NumberRaw is not null
                 ? x.NumberRaw.Equals(y.NumberRaw, StringComparison.Ordinal) && x.Number == y.Number
                 : x.Number == y.Number;
@@ -430,6 +485,23 @@ namespace MangaDownloader.Sites
             hash.AsSpan(0, 16).CopyTo(bytes);
 
             return new Guid(bytes);
+        }
+
+        DownloadMeta ParseUrlToMeta(string url, string title)
+        {
+            var uri = new Uri(url);
+
+            var specialValue = uri.Host switch
+            {
+                "hentailib.me" => "hentailib",
+                "v2.shlib.life" => "slashlib",
+                "mangalib.me" => null,
+                _ => throw new NotSupportedException($"{uri.Host} is not supported for special values")
+            };
+
+            var downloadMeta = new DownloadMeta(title, url.GetSeriesSlug(), specialValue);
+
+            return downloadMeta;
         }
     }
 }

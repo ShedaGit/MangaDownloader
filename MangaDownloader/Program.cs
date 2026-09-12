@@ -78,6 +78,7 @@ namespace MangaDownloader
                 var task = options.Pipeline switch
                 {
                     Options.BasePipeline.Download => downloadService.DownloadAsync(token),
+                    Options.BasePipeline.DownloadV2 => downloadService.DownloadByEndpoint(token),
                     //Options.BasePipeline.DownloadZazaza => zazazaService.DownloadMangaAsync(book, outputDirectory: @"C:\Users\Daniel\Downloads\MangaZazaza", maxWorkers: 8, cancellationToken: token),
                     Options.BasePipeline.DownloadMissing => downloadService.DownloadMissing(token),
                     Options.BasePipeline.ArchiveConversion => archConv.ConvertAsync(token),

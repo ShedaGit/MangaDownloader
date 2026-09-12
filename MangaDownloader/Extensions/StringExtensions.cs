@@ -1,4 +1,5 @@
-﻿using System.Text.RegularExpressions;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Text.RegularExpressions;
 
 namespace MangaDownloader.Extensions
 {
@@ -9,7 +10,7 @@ namespace MangaDownloader.Extensions
             return string.Equals(value, other, StringComparison.InvariantCultureIgnoreCase);
         }
 
-        public static bool IsNullOrWhiteSpace(this string? value)
+        public static bool IsNullOrWhiteSpace([NotNullWhen(false)] this string? value)
             => value.NullIfEmptyOfWhiteSpace() is null;
 
         public static string? NullIfEmptyOfWhiteSpace(this string? value)

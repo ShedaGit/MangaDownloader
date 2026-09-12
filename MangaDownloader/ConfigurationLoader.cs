@@ -40,6 +40,15 @@ namespace MangaDownloader
 
                 if (options.ArchiveConverter.VolumeMode == VolumeMode.ByChapterCount && options.ArchiveConverter.ChaptersPerVolume <= 0)
                     throw new InvalidOperationException($"{nameof(options.ArchiveConverter.ChaptersPerVolume)} cannot be negative");
+
+                if (options.ArchiveConverter.InputDirectory.IsNullOrWhiteSpace())
+                    throw new InvalidOperationException($"{nameof(options.ArchiveConverter.InputDirectory)} cannot be empty.");
+
+                if (Directory.Exists(options.ArchiveConverter.InputDirectory))
+                    throw new InvalidOperationException($"{nameof(options.ArchiveConverter.InputDirectory)} folder does not exists.");
+
+                if (options.ArchiveConverter.OutputExtension.IsNullOrWhiteSpace())
+                    throw new InvalidOperationException($"{nameof(options.ArchiveConverter.OutputExtension)} cannot be empty.");
                 return;
             }
 
@@ -60,15 +69,6 @@ namespace MangaDownloader
 
             if (options.Manga.Chapters.From.HasValue && options.Manga.Chapters.To.HasValue && options.Manga.Chapters.To < options.Manga.Chapters.From)
                 throw new InvalidOperationException($"{nameof(options.Manga.Chapters.To)} cannot be less than {nameof(options.Manga.Chapters.From)} in chapter selection.");
-
-            if (options.ArchiveConverter.InputDirectory.IsNullOrWhiteSpace())
-                throw new InvalidOperationException($"{nameof(options.ArchiveConverter.InputDirectory)} cannot be empty.");
-
-            if (Directory.Exists(options.ArchiveConverter.InputDirectory))
-                throw new InvalidOperationException($"{nameof(options.ArchiveConverter.InputDirectory)} folder does not exists.");
-
-            if (options.ArchiveConverter.OutputExtension.IsNullOrWhiteSpace())
-                throw new InvalidOperationException($"{nameof(options.ArchiveConverter.OutputExtension)} cannot be empty.");
         }
 
         static void Normalize(DownloaderOptions options)
