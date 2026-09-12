@@ -1,5 +1,4 @@
-﻿using System;
-using System.Globalization;
+﻿using System.Globalization;
 using MangaDownloader.Extensions;
 using MangaDownloader.Models;
 using MangaDownloader.Options;
@@ -98,7 +97,7 @@ public class MangaStateWriter
                             CultureInfo.InvariantCulture),
 
                         Number = chapter.Number,
-
+                        NumberRaw = chapter.NumberRaw,
                         BranchId = TranslationSelector.GetTranslators(branch),
 
                         IsOpen = true

@@ -77,8 +77,8 @@ namespace MangaDownloader.Sites
                 MaxDownloadWorkers);
 
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
-            req.Headers.Referrer = new Uri(_ApiOptions.BaseUrl);
-            req.Headers.TryAddWithoutValidation("Cookie", _ApiOptions.Token);
+            req.Headers.Referrer = new Uri(_ApiOptions.BaseEndpoint.ServerUrl);
+            req.Headers.TryAddWithoutValidation("Cookie", _ApiOptions.BaseEndpoint.Token);
             req.Headers.TryAddWithoutValidation("Sec-Ch-Ua", "\"Chromium\";v=\"152\", \"Not?A_Brand\";v=\"24\", \"Google Chrome\";v=\"152\"");
 
             var responseMessage = await _httpClient.SendAsync(
@@ -179,8 +179,8 @@ namespace MangaDownloader.Sites
                 try
                 {
                     using var req = new HttpRequestMessage(HttpMethod.Get, imageUrl);
-                    req.Headers.Referrer = new Uri(_ApiOptions.BaseUrl);
-                    req.Headers.TryAddWithoutValidation("Cookie", _ApiOptions.Token);
+                    req.Headers.Referrer = new Uri(_ApiOptions.BaseEndpoint.ServerUrl);
+                    req.Headers.TryAddWithoutValidation("Cookie", _ApiOptions.BaseEndpoint.Token);
                     req.Headers.TryAddWithoutValidation("Sec-Ch-Ua", "\"Chromium\";v=\"152\", \"Not?A_Brand\";v=\"24\", \"Google Chrome\";v=\"152\"");
 
                     var response = await _httpClient.SendAsync(

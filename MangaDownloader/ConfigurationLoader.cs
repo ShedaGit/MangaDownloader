@@ -42,7 +42,7 @@ namespace MangaDownloader
                 return;
             }
 
-            if (options.Manga.Urls.Count == 0)
+            if (options.Pipeline == BasePipeline.Download && options.Manga.Urls.Count == 0)
                 throw new InvalidOperationException("No manga URLs configured");
 
             if (options.Download.MaxConcurrency <= 0)

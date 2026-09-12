@@ -91,22 +91,24 @@ namespace MangaDownloader.Options
 
     public sealed class ApiOptions
     {
-        //"https://api.cdnlibs.org/api";
-        //"https://hapi.hentaicdn.org/api"
-        public string BaseUrl { get; set; } = "https://api2.mangalib.me/api";
+        public Endpoint BaseEndpoint { get; set; } = new();
 
-        //"https://img3.hentaicdn.org/"
+        public Dictionary<string, Endpoint> ExtraEndpoints { get; set; } = new Dictionary<string, Endpoint>(StringComparer.InvariantCultureIgnoreCase);
+    }
+
+    public sealed class Endpoint
+    {
+        public string ServerUrl { get; set; } = "https://api2.mangalib.me/api";
+
         public string ImageServer { get; set; } = "https://img2.imglib.info";
 
-        public string ImageFallbackServer { get; set; } = "https://img3.cdnlibs.org";
+        public string? ImageFallbackServer { get; set; } = "https://img3.cdnlibs.org";
 
-        public string BaseReferer { get; set; } = "https://mangalib.me/";
+        public string Token { get; set; } = "";
 
-        public string? Token { get; set; }
+        public string Referer { get; set; } = "https://mangalib.me/";
 
         public int SiteId { get; set; } = 1;
-
-        public string? TimeZone { get; set; }
     }
 
     public sealed class DownloadOptions

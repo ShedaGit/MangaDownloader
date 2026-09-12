@@ -38,7 +38,7 @@ namespace MangaDownloader.Core
             if (_Options.AddVolumeNumber && !string.IsNullOrWhiteSpace(content.Volume))
                 volume = $"{content.Volume.Sanitize()}-";
 
-            var chapter = content.Number.ToString("0.###");
+            var chapter = content.NumberRaw.Replace('.', ',').Trim();
 
             var title = string.IsNullOrWhiteSpace(content.Name)
                 ? null

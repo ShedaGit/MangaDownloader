@@ -110,7 +110,7 @@ namespace MangaDownloader.Sites
             return string.Concat(
                     title.Select(c =>
                         invalidChars.Contains(c) ? '_' : c))
-                .Trim();
+                .Trim().TrimEnd('.');
         }
     }
 }

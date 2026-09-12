@@ -1,4 +1,5 @@
-﻿using System.Net.Http.Headers;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Net.Http.Headers;
 using MangaDownloader.Extensions;
 using MangaDownloader.Models;
 using MangaDownloader.Options;
@@ -20,13 +21,16 @@ namespace MangaDownloader.Core
         }
 
         public async Task<IReadOnlyList<DownloadedPage>> DownloadAsync(
-            string referer,
+            DownloadMeta meta,
             IReadOnlyList<MangaLibPage> pages,
             IProgress<DownloadProgress>? progress = null,
             CancellationToken cancellationToken = default)
         {
             var result = new DownloadedPage[pages.Count];
             var completed = 0;
+
+            if (false == TryMapSpecialValue(meta.SpecialValue, out var endpoint))
+                endpoint = _ApiOptions.BaseEndpoint;
 
             var limiter = new RequestRateLimiter(_Options.PageRateLimit);
             
@@ -41,7 +45,7 @@ namespace MangaDownloader.Core
                     if (_Options.PageRateLimit > 0)
                         await limiter.WaitBeforeRequestAsync(cancellationToken);
 
-                    var data = await BackOffPolling.PollAsync(() => DownloadPageAsync(page.Url, referer, cancellationToken),
+                    var data = await BackOffPolling.PollAsync(() => DownloadPageAsync(page.Url, endpoint, cancellationToken),
                         status => status is not null,
                         maxAttempts: 100,
                         initialDelay: TimeSpan.FromSeconds(1),
@@ -85,7 +89,7 @@ namespace MangaDownloader.Core
 
         async Task<byte[]> DownloadPageAsync(
             string url,
-            string referer,
+            Endpoint endpoint,
             CancellationToken cancellationToken)
         {
             Exception? lastException = null;
@@ -98,7 +102,7 @@ namespace MangaDownloader.Core
                         HttpMethod.Get,
                         url);
 
-                    request.Headers.Referrer = new Uri(referer);
+                    request.Headers.Referrer = new Uri(endpoint.Referer);
 
                     using var response = await _HttpClient.SendAsync(
                         request,
@@ -130,7 +134,7 @@ namespace MangaDownloader.Core
 
                     if (hasInternet && ((attempt > 2 && (ex.Message.Contains("500 (Internal Server Error).")) || ex.Message.Contains("504 (Connection Timed Out)."))))
                     {
-                        var fallbackServer = url.Replace(_ApiOptions.ImageServer, _ApiOptions.ImageFallbackServer);
+                        var fallbackServer = url.Replace(endpoint.ImageServer, endpoint.ImageFallbackServer);
 
                         var content = $"\"{url}\" to \"{fallbackServer}\"{Environment.NewLine}";
                         lock (_lock)
@@ -157,6 +161,17 @@ namespace MangaDownloader.Core
                 lastException);
         }
 
+        bool TryMapSpecialValue(string? specialValue, [NotNullWhen(true)] out Endpoint? endpoint)
+        {
+            endpoint = null;
+
+            var value = specialValue.NullIfEmptyOfWhiteSpace();
+
+            if (value is null || false == _ApiOptions.ExtraEndpoints.TryGetValue(value, out endpoint))
+                return false;
+
+            return true;
+        }
     }
 
     public class RequestRateLimiter

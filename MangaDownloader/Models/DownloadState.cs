@@ -68,12 +68,15 @@ namespace MangaDownloader.Models
 
         public double Number { get; set; }
 
+        public string? NumberRaw { get; set; }
+
         public string? BranchId { get; set; }
 
         [JsonIgnore]
         public ChapterKey Key => new(
             Volume,
             Number,
+            NumberRaw,
             BranchId);
     }
 
@@ -83,6 +86,8 @@ namespace MangaDownloader.Models
 
         public double Number { get; init; }
 
+        public string? NumberRaw { get; init; }
+
         public string? BranchId { get; init; }
 
         public bool IsOpen { get; init; }
@@ -91,11 +96,13 @@ namespace MangaDownloader.Models
         public ChapterKey Key => new(
             Volume,
             Number,
+            NumberRaw,
             BranchId);
     }
 
     public readonly record struct ChapterKey(
         double Volume,
         double Number,
+        string? NumberRaw,
         string? BranchId);
 }

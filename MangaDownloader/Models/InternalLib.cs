@@ -60,6 +60,8 @@
 
         public double Number { get; init; }
 
+        public string NumberRaw { get; init; } = "";
+
         public string Language { get; init; } = "";
 
         public IReadOnlyList<MangaLibPage> Pages { get; init; } = [];

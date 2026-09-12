@@ -73,8 +73,24 @@ namespace MangaDownloader.Sites
             {
                 var downloadMeta = new DownloadMeta(downloadedManga.Title, downloadedManga.Slug, downloadedManga.SpecialValue);
 
+                var title = await BackOffPolling.PollAsync(
+                        () => _Client.GetTitleAsync(downloadMeta, token),
+                        status => status is not null,
+                        maxAttempts: 100,
+                        initialDelay: TimeSpan.FromSeconds(1),
+                        maxDelay: TimeSpan.FromSeconds(10),
+                        token);
+
+                var meta = await BackOffPolling.PollAsync(
+                        () => _Client.GetMetaAsync(downloadMeta, token),
+                        status => status is not null,
+                        maxAttempts: 100,
+                        initialDelay: TimeSpan.FromSeconds(1),
+                        maxDelay: TimeSpan.FromSeconds(10),
+                        token);
+
                 var chapters = await BackOffPolling.PollAsync(
-                    () => _Client.GetChaptersAsync(downloadMeta, token),
+                    () => _Client.GetChaptersByEndpointAsync(downloadMeta, token),
                     status => status is not null,
                     maxAttempts: 100,
                     initialDelay: TimeSpan.FromSeconds(1),
@@ -92,11 +108,13 @@ namespace MangaDownloader.Sites
                                     CultureInfo.InvariantCulture),
 
                                 Number = chapter.Number,
-
+                                NumberRaw = chapter.NumberRaw,
                                 BranchId = TranslationSelector.GetTranslators(branch),
 
                                 IsOpen = true
                             })));
+
+                _StateWriter.SetMeta(title, meta);
 
                 _StateWriter.ScanDownloadedFiles(downloadedManga.Title);
 
@@ -157,7 +175,7 @@ namespace MangaDownloader.Sites
                     Console.WriteLine($"Translation: {translators ?? "Unknown"}");
 
                     var files = await BackOffPolling.PollAsync(
-                            () => DownloadBranchAsync(referer, contentByBranch, token),
+                            () => DownloadBranchAsync(downloadMeta, contentByBranch, token),
                             status => status is not null,
                             maxAttempts: 20,
                             initialDelay: TimeSpan.FromSeconds(1),
@@ -222,7 +240,7 @@ namespace MangaDownloader.Sites
                                 CultureInfo.InvariantCulture),
 
                             Number = chapter.Number,
-
+                            NumberRaw = chapter.NumberRaw,
                             BranchId = TranslationSelector.GetTranslators(branch),
 
                             IsOpen = true
@@ -268,7 +286,7 @@ namespace MangaDownloader.Sites
 
                 if (contentByBranch.Pages.Count == 0 || contentByBranch.IsOpen == false)
                 {
-                    Console.WriteLine($"There is no pages for {chapter.Name} {chapter.Volume}-{chapter.Number}, is chapter open '{contentByBranch.IsOpen}'");
+                    Console.WriteLine($"There is no pages for {chapter.Name} {chapter.Volume}-{chapter.Number}({chapter.NumberRaw}), is chapter open '{contentByBranch.IsOpen}'");
                     await Task.Delay(TimeSpan.FromMilliseconds(_Options.Download.ChapterDelayFromMs * 0.5), token);
                     continue;
                 }
@@ -277,11 +295,13 @@ namespace MangaDownloader.Sites
                         ? "Unknown"
                         : $"{contentByBranch.Translators}";
 
-                Console.WriteLine($"Chapter: {chapter.Name} {chapter.Volume}-{chapter.Number}");
+                Console.WriteLine($"Chapter: {chapter.Name} {chapter.Volume}-{chapter.Number}({chapter.NumberRaw})");
                 Console.WriteLine($"Translation: {translators ?? "Unknown"}");
 
+                var meta = new DownloadMeta(chapter.Title, chapter.Title.GetSeriesSlug(), SpecialValue: null);
+
                 var files = await BackOffPolling.PollAsync(
-                        () => DownloadBranchAsync(url, contentByBranch, token),
+                        () => DownloadBranchAsync(meta, contentByBranch, token),
                         status => status is not null,
                         maxAttempts: 20,
                         initialDelay: TimeSpan.FromSeconds(1),
@@ -305,7 +325,7 @@ namespace MangaDownloader.Sites
             }
         }
 
-        async Task<IReadOnlyList<DownloadedPage>> DownloadBranchAsync(string referer, MangaLibChapterContent content, CancellationToken token)
+        async Task<IReadOnlyList<DownloadedPage>> DownloadBranchAsync(DownloadMeta meta, MangaLibChapterContent content, CancellationToken token)
         {
             _ConsoleProgress.Reset();
             var progress = new Progress<DownloadProgress>(p =>
@@ -320,7 +340,7 @@ namespace MangaDownloader.Sites
                 _ConsoleProgress.Report("Downloading", p.Current, p.Total);
             });
 
-            var files = await _Downloader.DownloadAsync(referer, content.Pages, progress, token);
+            var files = await _Downloader.DownloadAsync(meta, content.Pages, progress, token);
             return files;
         }
 
@@ -371,6 +391,7 @@ namespace MangaDownloader.Sites
                 Translators = TranslationSelector.GetTranslators(branch),
                 Volume = chapter.Volume,
                 Number = chapter.Number,
+                NumberRaw = chapter.NumberRaw,
                 Language = "ru",
                 Pages = [],
                 IsOpen = null,
@@ -387,9 +408,14 @@ namespace MangaDownloader.Sites
                             && _Options.State.Mangas.TryGetValue(guid, out var manga)
                             && manga.DownloadedChapters.Any(ch =>
                                 ch.Volume == volume
-                                && ch.Number == chapter.Number
+                                && NumbersEqual(ch, chapter)
                                 && ch.BranchId == TranslationSelector.GetTranslators(branch));
         }
+
+        bool NumbersEqual(DownloadedChapter x, MangaLibChapter y) 
+            => x.NumberRaw is not null
+                ? x.NumberRaw.Equals(y.NumberRaw, StringComparison.Ordinal) && x.Number == y.Number
+                : x.Number == y.Number;
 
         Guid CreateStableGuid(string mangaName)
         {

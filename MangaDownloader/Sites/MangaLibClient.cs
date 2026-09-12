@@ -1,4 +1,5 @@
-﻿using System.Diagnostics.CodeAnalysis;
+﻿using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -20,28 +21,14 @@ namespace MangaDownloader.Sites
             _Options = options;
         }
 
-        public async Task<IReadOnlyList<MangaLibChapter>> GetChaptersAsync(DownloadMeta meta, CancellationToken cancellationToken = default)
+        public async Task<IReadOnlyList<MangaLibChapter>> GetChaptersByEndpointAsync(DownloadMeta meta, CancellationToken cancellationToken = default)
         {
             MangaChaptersResponse? feed;
             if (TryMapSpecialValue(meta.SpecialValue, out var specialApi))
             {
-                var request = new HttpRequestMessage(HttpMethod.Get, $"{specialApi.BaseUrl}/manga/{Uri.EscapeDataString(meta.Slug)}/chapters");
+                var url = $"{specialApi.ServerUrl}/manga/{Uri.EscapeDataString(meta.Slug)}/chapters";
 
-                request.Headers.Referrer = new Uri(specialApi.Referer);
-
-                var siteId = specialApi.SideId.ToString();
-
-                request.Headers.TryAddWithoutValidation(
-                    "site-id",
-                    siteId);
-
-                if (!string.IsNullOrWhiteSpace(_Options.Token))
-                {
-                    request.Headers.Authorization =
-                        new AuthenticationHeaderValue(
-                            "Bearer",
-                            _Options.Token);
-                }
+                using var request = CreateRequest(url, specialApi);
 
                 var response = await _httpClient.SendAsync(
                     request,
@@ -55,9 +42,7 @@ namespace MangaDownloader.Sites
             }
             else
             {
-                using var request = CreateRequest(
-                    $"{_Options.BaseUrl}/manga/{Uri.EscapeDataString(meta.Slug)}/chapters",
-                    _Options.BaseReferer);
+                using var request = CreateRequest($"{_Options.BaseEndpoint.ServerUrl}/manga/{Uri.EscapeDataString(meta.Slug)}/chapters", _Options.BaseEndpoint);
 
                 var response = await _httpClient.SendAsync(
                     request,
@@ -121,36 +106,20 @@ namespace MangaDownloader.Sites
             MangaBranch branch,
             CancellationToken cancellationToken = default)
         {
-            string imageServer = _Options.ImageServer;
+            string imageServer = _Options.BaseEndpoint.ImageServer;
 
             MangaChapterResponse? feed;
             if (TryMapSpecialValue(meta.SpecialValue, out var specialApi))
             {
                 var url =
-                    $"{specialApi.BaseUrl}/manga/{Uri.EscapeDataString(meta.Slug)}/chapter" +
+                    $"{specialApi.ServerUrl}/manga/{Uri.EscapeDataString(meta.Slug)}/chapter" +
                         $"?number={Uri.EscapeDataString(chapter.NumberRaw)}" +
                         $"&volume={Uri.EscapeDataString(chapter.Volume)}";
 
                 if (branch.BranchId is not null)
                     url += $"&branch_id={branch.BranchId}";
 
-                var request = new HttpRequestMessage(HttpMethod.Get, url);
-
-                request.Headers.Referrer = new Uri(specialApi.Referer);
-
-                var siteId = specialApi.SideId.ToString();
-
-                request.Headers.TryAddWithoutValidation(
-                    "site-id",
-                    siteId);
-
-                if (!string.IsNullOrWhiteSpace(_Options.Token))
-                {
-                    request.Headers.Authorization =
-                        new AuthenticationHeaderValue(
-                            "Bearer",
-                            _Options.Token);
-                }
+                using var request = CreateRequest(url, specialApi);
 
                 var response = await _httpClient.SendAsync(
                     request,
@@ -167,14 +136,14 @@ namespace MangaDownloader.Sites
             else
             {
                 var url =
-                    $"{_Options.BaseUrl}/manga/{Uri.EscapeDataString(meta.Slug)}/chapter" +
+                    $"{_Options.BaseEndpoint.ServerUrl}/manga/{Uri.EscapeDataString(meta.Slug)}/chapter" +
                         $"?number={Uri.EscapeDataString(chapter.NumberRaw)}" +
                         $"&volume={Uri.EscapeDataString(chapter.Volume)}";
 
                 if (branch.BranchId is not null)
                     url += $"&branch_id={branch.BranchId}";
 
-                using var request = CreateRequest(url, _Options.BaseReferer);
+                using var request = CreateRequest(url, _Options.BaseEndpoint);
 
                 var response = await _httpClient.SendAsync(
                     request,
@@ -209,21 +178,32 @@ namespace MangaDownloader.Sites
                 Translators = TranslationSelector.GetTranslators(branch),
                 Volume = chapter.Volume,
                 Number = chapter.Number,
+                NumberRaw = chapter.NumberRaw,
                 Language = "ru",
                 Pages = pages,
                 IsOpen = feed.Data.RestrictedView?.IsOpen,
             };
         }
 
-        public async Task<string> GetTitleAsync(
-            string mangaUrl,
-            CancellationToken cancellationToken = default)
+        public async Task<string> GetTitleAsync(string mangaUrl, CancellationToken cancellationToken = default)
         {
             var slug = mangaUrl.GetSeriesSlug();
+            return await GetTitleAsync(slug, _Options.BaseEndpoint, cancellationToken);
+        }
 
-            using var request = CreateRequest(
-                $"{_Options.BaseUrl}/manga/{Uri.EscapeDataString(slug)}",
-                mangaUrl);
+        public async Task<string> GetTitleAsync(DownloadMeta meta, CancellationToken cancellationToken = default)
+        {
+            if (TryMapSpecialValue(meta.SpecialValue, out var endpoint)) 
+                return await GetTitleAsync(meta.Slug, endpoint, cancellationToken);
+            else
+                return await GetTitleAsync(meta.Slug, _Options.BaseEndpoint, cancellationToken);
+        }
+
+        public async Task<string> GetTitleAsync(string slug, Endpoint endpoint, CancellationToken cancellationToken = default)
+        {
+            var url = $"{endpoint.ServerUrl}/manga/{Uri.EscapeDataString(slug)}";
+
+            using var request = CreateRequest(url, endpoint);
 
             var response = await _httpClient.SendAsync(
                 request,
@@ -247,20 +227,30 @@ namespace MangaDownloader.Sites
             return title.SanitizeTitle();
         }
 
-        public async Task<MangaLibMeta> GetMetaAsync(
-            string mangaUrl,
-            CancellationToken cancellationToken = default)
+        public async Task<MangaLibMeta> GetMetaAsync(string mangaUrl, CancellationToken cancellationToken = default)
         {
             var slug = mangaUrl.GetSeriesSlug();
+            return await RequestMetaAsync(slug, _Options.BaseEndpoint, cancellationToken);
+        }
 
-            using var request = CreateRequest(
-                $"{_Options.BaseUrl}/manga/{Uri.EscapeDataString(slug)}" +
+        public async Task<MangaLibMeta> GetMetaAsync(DownloadMeta meta, CancellationToken cancellationToken = default)
+        {
+            if (TryMapSpecialValue(meta.SpecialValue, out var endpoint))
+                return await RequestMetaAsync(meta.Slug, endpoint, cancellationToken);
+            else
+                return await RequestMetaAsync(meta.Slug, _Options.BaseEndpoint, cancellationToken);
+        }
+
+        async Task<MangaLibMeta> RequestMetaAsync(string slug, Endpoint endpoint, CancellationToken cancellationToken)
+        {
+            var url = $"{endpoint.ServerUrl}/manga/{Uri.EscapeDataString(slug)}" +
                 $"?fields{Uri.EscapeDataString("[")}0{Uri.EscapeDataString("]")}=manga_status_id" +
                 $"&fields{Uri.EscapeDataString("[")}1{Uri.EscapeDataString("]")}=status_id" +
                 $"&fields{Uri.EscapeDataString("[")}2{Uri.EscapeDataString("]")}=summary" +
                 $"&fields{Uri.EscapeDataString("[")}3{Uri.EscapeDataString("]")}=genres" +
-                $"&fields{Uri.EscapeDataString("[")}4{Uri.EscapeDataString("]")}=tags",
-                mangaUrl);
+                $"&fields{Uri.EscapeDataString("[")}4{Uri.EscapeDataString("]")}=tags";
+
+            using var request = CreateRequest(url, endpoint);
 
             var response = await _httpClient.SendAsync(
                 request,
@@ -293,9 +283,9 @@ namespace MangaDownloader.Sites
         {
             var slug = mangaUrl.GetSeriesSlug();
 
-            using var request = CreateRequest(
-                $"{_Options.BaseUrl}/manga/{Uri.EscapeDataString(slug)}/chapters",
-                mangaUrl);
+            var url = $"{_Options.BaseEndpoint.ServerUrl}/manga/{Uri.EscapeDataString(slug)}/chapters";
+
+            using var request = CreateRequest(url, _Options.BaseEndpoint);
 
             var response = await _httpClient.SendAsync(
                 request,
@@ -348,11 +338,11 @@ namespace MangaDownloader.Sites
             var slug = mangaUrl.GetSeriesSlug();
 
             var url =
-                $"{_Options.BaseUrl}/manga/{Uri.EscapeDataString(slug)}/chapter" +
+                $"{_Options.BaseEndpoint.ServerUrl}/manga/{Uri.EscapeDataString(slug)}/chapter" +
                 $"?number={Uri.EscapeDataString(chapter.NumberRaw)}" +
                 $"&volume={Uri.EscapeDataString(chapter.Volume)}";
 
-            using var request = CreateRequest(url, mangaUrl);
+            using var request = CreateRequest(url, _Options.BaseEndpoint);
 
             var response = await _httpClient.SendAsync(
                 request,
@@ -372,7 +362,7 @@ namespace MangaDownloader.Sites
                 .Select((page, index) => new MangaLibPage
                 {
                     Number = index + 1,
-                    Url = _Options.ImageServer + page.Url
+                    Url = _Options.BaseEndpoint.ImageServer + page.Url
                 })
                 .ToList();
 
@@ -392,15 +382,18 @@ namespace MangaDownloader.Sites
         {
             var slug = mangaUrl.GetSeriesSlug();
 
-            using var request = CreateRequest(
-                $"{_Options.BaseUrl}/manga/{Uri.EscapeDataString(slug)}/chapters",
-                mangaUrl);
+            string url = $"{_Options.BaseEndpoint.ServerUrl}/manga/{Uri.EscapeDataString(slug)}/chapters";
+
+            using var request = CreateRequest(url, _Options.BaseEndpoint);
 
             var response = await _httpClient.SendAsync(
                 request,
                 cancellationToken);
 
             response.EnsureSuccessStatusCode();
+
+            //var raw = await response.Content.ReadAsStringAsync(
+            //    cancellationToken);
 
             var feed = await response.Content.ReadFromJsonAsync<
                 MangaChaptersResponse>(
@@ -429,6 +422,7 @@ namespace MangaDownloader.Sites
                 result.Add(new MangaLibChapter
                 {
                     Title = title,
+                    //TODO Rework to ChapterNumber type
                     Number = number,
                     NumberRaw = chapter.Number,
                     Volume = chapter.Volume,
@@ -459,20 +453,23 @@ namespace MangaDownloader.Sites
             var slug = mangaUrl.GetSeriesSlug();
 
             var url =
-                $"{_Options.BaseUrl}/manga/{Uri.EscapeDataString(slug)}/chapter" +
-                $"?number={Uri.EscapeDataString(chapter.NumberRaw)}" +
-                $"&volume={Uri.EscapeDataString(chapter.Volume)}";
+                $"{_Options.BaseEndpoint.ServerUrl}/manga/{Uri.EscapeDataString(slug)}/chapter" +
+                    $"?number={Uri.EscapeDataString(chapter.NumberRaw)}" +
+                    $"&volume={Uri.EscapeDataString(chapter.Volume)}";
 
             if (branch.BranchId is not null)
                 url += $"&branch_id={branch.BranchId}";
 
-            using var request = CreateRequest(url, mangaUrl);
+            using var request = CreateRequest(url, _Options.BaseEndpoint);
 
             using var response = await _httpClient.SendAsync(
                 request,
                 cancellationToken);
 
             response.EnsureSuccessStatusCode();
+
+            //var raw = await response.Content.ReadAsStringAsync(
+            //        cancellationToken);
 
             var feed =
                 await response.Content.ReadFromJsonAsync<MangaChapterResponse>(
@@ -486,7 +483,7 @@ namespace MangaDownloader.Sites
                 .Select((page, index) => new MangaLibPage
                 {
                     Number = index + 1,
-                    Url = _Options.ImageServer + page.Url
+                    Url = _Options.BaseEndpoint.ImageServer + page.Url
                 })
                 .ToList();
 
@@ -497,6 +494,7 @@ namespace MangaDownloader.Sites
                 Translators = TranslationSelector.GetTranslators(branch),
                 Volume = chapter.Volume,
                 Number = chapter.Number,
+                NumberRaw = chapter.NumberRaw,
                 Language = "ru",
                 Pages = pages,
                 IsOpen = feed.Data.RestrictedView?.IsOpen,
@@ -510,12 +508,12 @@ namespace MangaDownloader.Sites
             CancellationToken cancellationToken = default)
         {
             var url =
-                $"{_Options.BaseUrl}/bookmarks" +
+                $"{_Options.BaseEndpoint.ServerUrl}/bookmarks" +
                 $"?status={status}" +
                 $"&user_id={userId}&sort_by=name&sort_type=desc&" +
                 $"&page={page}";
 
-            using var request = CreateRequest(url, _Options.BaseReferer);
+            using var request = CreateRequest(url, _Options.BaseEndpoint);
 
             using var response = await _httpClient.SendAsync(
                 request,
@@ -526,26 +524,26 @@ namespace MangaDownloader.Sites
             return await response.Content.ReadAsStringAsync(cancellationToken);
         }
 
-        HttpRequestMessage CreateRequest(
-           string url,
-           string referer)
+
+        HttpRequestMessage CreateRequest(string url, Endpoint endpoint)
+            => CreateRequest(url, endpoint.Referer, endpoint.SiteId, endpoint.Token);
+
+        HttpRequestMessage CreateRequest(string url, string referer, int siteId, string token)
         {
             var request = new HttpRequestMessage(HttpMethod.Get, url);
 
             request.Headers.Referrer = new Uri(referer);
 
-            var siteId = _Options.SiteId.ToString();
-
             request.Headers.TryAddWithoutValidation(
                 "site-id",
-                siteId);
+                siteId.ToString());
 
-            if (!string.IsNullOrWhiteSpace(_Options.Token))
+            if (false == string.IsNullOrWhiteSpace(token))
             {
                 request.Headers.Authorization =
                     new AuthenticationHeaderValue(
                         "Bearer",
-                        _Options.Token);
+                        token);
             }
 
             return request;
@@ -569,7 +567,7 @@ namespace MangaDownloader.Sites
         }
 
         void AppendText(IEnumerable<DocumentNode> nodes, StringBuilder sb)
-            {
+        {
             foreach (var node in nodes)
             {
                 switch (node.Type)
@@ -589,7 +587,7 @@ namespace MangaDownloader.Sites
                         break;
                 }
             }
-            }
+        }
 
         void AppendContent(DocumentNode node, StringBuilder sb)
         {
@@ -597,26 +595,14 @@ namespace MangaDownloader.Sites
                 AppendText(node.Content, sb);
         }
 
-        /// <summary>
-        /// Crotch for a different base url, in basically the same manga provider.
-        /// 
-        /// TODO make proper base url change
-        /// </summary>
-        bool TryMapSpecialValue(string? specialValue, [NotNullWhen(true)] out SpecialApi? specialApi)
+        bool TryMapSpecialValue(string? specialValue, [NotNullWhen(true)] out Endpoint? endpoint)
         {
-            specialApi = null;
+            endpoint = null;
 
             var value = specialValue.NullIfEmptyOfWhiteSpace();
 
-            if (value is null)
+            if (value is null || false == _Options.ExtraEndpoints.TryGetValue(value, out endpoint))
                 return false;
-
-            specialApi = value switch
-        {
-                "slashlib" => new SpecialApi("https://hapi.hentaicdn.org/api", "https://img2.hentaicdn.org", "https://v2.shlib.life/", 2),
-                "hentailib" => new SpecialApi("https://hapi.hentaicdn.org/api", "https://img2h.hentaicdn.org", "https://hentailib.me/", 4),
-                _ => throw new NotSupportedException($"Value '{value}' is not supported")
-            };
 
             return true;
         }
@@ -626,9 +612,7 @@ namespace MangaDownloader.Sites
             if (TryMapSpecialValue(specialValue, out var special))
                 return special.Referer;
             else
-                return _Options.BaseReferer;
+                return _Options.BaseEndpoint.Referer;
         }
-
-        record SpecialApi(string BaseUrl, string ImageServer, string Referer, int SideId);
     }
 }

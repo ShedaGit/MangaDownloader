@@ -75,7 +75,8 @@ public sealed class DownloadStateWriter : IDisposable
             if (string.IsNullOrWhiteSpace(chapter.BranchId) || manga.Branches.Contains(chapter.BranchId))
                 continue;
 
-            manga.Branches.Add(chapter.BranchId);
+
+            manga.Branches.Add(chapter.BranchId.TrimEnd('.'));
         }
     }
 
@@ -97,6 +98,7 @@ public sealed class DownloadStateWriter : IDisposable
         string mangaName,
         double volume,
         double number,
+        string? numberRaw,
         string? branchId)
     {
         ThrowIfDisposed();
@@ -107,6 +109,7 @@ public sealed class DownloadStateWriter : IDisposable
         {
             Volume = volume,
             Number = number,
+            NumberRaw = numberRaw,
             BranchId = branchId,
         };
 
@@ -155,6 +158,7 @@ public sealed class DownloadStateWriter : IDisposable
                 mangaName,
                 chapter.Volume,
                 chapter.Number,
+                chapter.NumberRaw,
                 branchId);
         }
     }
@@ -343,6 +347,8 @@ public sealed class DownloadStateWriter : IDisposable
             return false;
         }
 
+        var numberRaw = match.Groups["number"].Value.Replace(',', '.');
+
         var rest = match.Groups["rest"].Value.Trim();
 
         string? translator = null;
@@ -382,6 +388,7 @@ public sealed class DownloadStateWriter : IDisposable
         chapter = new ParsedChapter(
             volume,
             number,
+            numberRaw,
             translator);
 
         return true;
@@ -551,5 +558,6 @@ public sealed class DownloadStateWriter : IDisposable
     sealed record ParsedChapter(
         double Volume,
         double Number,
+        string NumberRaw,
         string? Translator);
 }
