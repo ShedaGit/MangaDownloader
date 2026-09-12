@@ -1,4 +1,5 @@
-﻿using MangaDownloader.Options;
+﻿using MangaDownloader.Extensions;
+using MangaDownloader.Options;
 using Microsoft.Extensions.Configuration;
 
 namespace MangaDownloader
@@ -59,6 +60,15 @@ namespace MangaDownloader
 
             if (options.Manga.Chapters.From.HasValue && options.Manga.Chapters.To.HasValue && options.Manga.Chapters.To < options.Manga.Chapters.From)
                 throw new InvalidOperationException($"{nameof(options.Manga.Chapters.To)} cannot be less than {nameof(options.Manga.Chapters.From)} in chapter selection.");
+
+            if (options.ArchiveConverter.InputDirectory.IsNullOrWhiteSpace())
+                throw new InvalidOperationException($"{nameof(options.ArchiveConverter.InputDirectory)} cannot be empty.");
+
+            if (Directory.Exists(options.ArchiveConverter.InputDirectory))
+                throw new InvalidOperationException($"{nameof(options.ArchiveConverter.InputDirectory)} folder does not exists.");
+
+            if (options.ArchiveConverter.OutputExtension.IsNullOrWhiteSpace())
+                throw new InvalidOperationException($"{nameof(options.ArchiveConverter.OutputExtension)} cannot be empty.");
         }
 
         static void Normalize(DownloaderOptions options)
@@ -67,7 +77,10 @@ namespace MangaDownloader
                 options.Manga.Chapters.NumberSeparators = [',', ';', ' '];
 
             if (options.Archive.Extension.StartsWith('.'))
-                options.Archive.Extension = options.Archive.Extension[1..];
+                options.Archive.Extension = options.Archive.Extension.TrimStart('.');
+
+            if (options.ArchiveConverter.OutputExtension.StartsWith('.'))
+                options.ArchiveConverter.OutputExtension = options.ArchiveConverter.OutputExtension.TrimStart('.');
         }
     }
 }

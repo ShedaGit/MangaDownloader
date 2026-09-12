@@ -9,6 +9,9 @@ namespace MangaDownloader.Extensions
             return string.Equals(value, other, StringComparison.InvariantCultureIgnoreCase);
         }
 
+        public static bool IsNullOrWhiteSpace(this string? value)
+            => value.NullIfEmptyOfWhiteSpace() is null;
+
         public static string? NullIfEmptyOfWhiteSpace(this string? value)
         {
             if (value is null)

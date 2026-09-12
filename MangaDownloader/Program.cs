@@ -61,6 +61,10 @@ namespace MangaDownloader
                     Timeout = TimeSpan.FromSeconds(300)
                 };
 
+
+                if (false == Directory.Exists("logs"))
+                    Directory.CreateDirectory("logs");
+
                 //var title = "https://a.zazaza.me/eche_razok_";
 
                 //var book = GetBook(title, 31);

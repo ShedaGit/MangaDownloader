@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics.CodeAnalysis;
-using System.Net.Http.Headers;
 using MangaDownloader.Extensions;
 using MangaDownloader.Models;
 using MangaDownloader.Options;
@@ -47,7 +46,7 @@ namespace MangaDownloader.Core
 
                     var data = await BackOffPolling.PollAsync(() => DownloadPageAsync(page.Url, endpoint, cancellationToken),
                         status => status is not null,
-                        maxAttempts: 100,
+                        maxAttempts: 20,
                         initialDelay: TimeSpan.FromSeconds(1),
                         maxDelay: TimeSpan.FromSeconds(600),
                         cancellationToken);
