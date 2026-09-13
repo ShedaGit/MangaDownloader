@@ -46,7 +46,7 @@ namespace MangaDownloader.Core
 
                     var data = await BackOffPolling.PollAsync(() => DownloadPageAsync(page.Url, endpoint, cancellationToken),
                         status => status is not null,
-                        maxAttempts: 20,
+                        maxAttempts: _Options.RequestRetries,
                         initialDelay: TimeSpan.FromSeconds(1),
                         maxDelay: TimeSpan.FromSeconds(600),
                         cancellationToken);
@@ -93,7 +93,7 @@ namespace MangaDownloader.Core
         {
             Exception? lastException = null;
 
-            for (var attempt = 0; attempt <= _Options.Retries; attempt++)
+            for (var attempt = 0; attempt <= _Options.PageDownloadRetries; attempt++)
             {
                 try
                 {
@@ -147,7 +147,7 @@ namespace MangaDownloader.Core
 
                     lastException = ex;
 
-                    if (attempt >= _Options.Retries)
+                    if (attempt >= _Options.PageDownloadRetries)
                         break;
 
                     await Task.Delay(TimeSpan.FromSeconds((attempt + 2) * 2),

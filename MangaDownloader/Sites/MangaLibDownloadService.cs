@@ -122,11 +122,11 @@ namespace MangaDownloader.Sites
             var title = await BackOffPolling.PollAsync(
                 () => _Client.GetTitleAsync(meta, token),
                 status => status is not null,
-                maxAttempts: 100,
-                initialDelay: TimeSpan.FromSeconds(1),
-                maxDelay: TimeSpan.FromSeconds(10),
+                maxAttempts: _Options.Download.RequestRetries,
+                initialDelay: TimeSpan.FromSeconds(_Options.Download.RequestInitialTimeoutSeconds),
+                maxDelay: TimeSpan.FromSeconds(_Options.Download.RequestMaxTimeoutSeconds),
                 token);
-
+            
             return meta.Title.Equals(title, StringComparison.Ordinal) 
                 ? meta 
                 : new DownloadMeta(title, meta.Slug, meta.SpecialValue);
@@ -135,22 +135,25 @@ namespace MangaDownloader.Sites
         async Task DownloadMangaAsync(DownloadMeta downloadMeta, CancellationToken token)
         {
             Console.WriteLine($"Manga: {downloadMeta.Title}");
+            await DelayWithJitter(token);
 
             var meta = await BackOffPolling.PollAsync(
                     () => _Client.GetMetaAsync(downloadMeta, token),
                     status => status is not null,
-                    maxAttempts: 100,
-                    initialDelay: TimeSpan.FromSeconds(1),
-                    maxDelay: TimeSpan.FromSeconds(10),
+                    maxAttempts: _Options.Download.RequestRetries,
+                    initialDelay: TimeSpan.FromSeconds(_Options.Download.RequestInitialTimeoutSeconds),
+                    maxDelay: TimeSpan.FromSeconds(_Options.Download.RequestMaxTimeoutSeconds),
                     token);
+            await DelayWithJitter(token);
 
             var chapters = await BackOffPolling.PollAsync(
                 () => _Client.GetChaptersByEndpointAsync(downloadMeta, token),
                 status => status is not null,
-                maxAttempts: 100,
-                initialDelay: TimeSpan.FromSeconds(1),
-                maxDelay: TimeSpan.FromSeconds(10),
+                maxAttempts: _Options.Download.RequestRetries,
+                initialDelay: TimeSpan.FromSeconds(_Options.Download.RequestInitialTimeoutSeconds),
+                maxDelay: TimeSpan.FromSeconds(_Options.Download.RequestMaxTimeoutSeconds),
                 token);
+            await DelayWithJitter(token);
 
             _StateWriter.SetSourceChapters(
                 downloadMeta.Title,
@@ -210,16 +213,17 @@ namespace MangaDownloader.Sites
                     var contentByBranch = await BackOffPolling.PollAsync(
                             () => _Client.GetChapterV2Async(downloadMeta, chapter, branch, token),
                             status => status is not null,
-                            maxAttempts: 100,
-                            initialDelay: TimeSpan.FromSeconds(1),
-                            maxDelay: TimeSpan.FromSeconds(10),
+                            maxAttempts: _Options.Download.RequestRetries,
+                            initialDelay: TimeSpan.FromSeconds(_Options.Download.RequestInitialTimeoutSeconds),
+                            maxDelay: TimeSpan.FromSeconds(_Options.Download.RequestMaxTimeoutSeconds),
                             token);
+                    await DelayWithJitter(token);
 
                     if (contentByBranch.Pages.Count == 0 || contentByBranch.IsOpen == false)
                     {
                         isChapterOpen = contentByBranch.IsOpen ?? true;
                         Console.WriteLine($"There is no pages for {chapter.Name} {chapter.Volume}-{chapter.Number}, is chapter open '{contentByBranch.IsOpen}'");
-                        await Task.Delay(TimeSpan.FromMilliseconds(_Options.Download.ChapterDelayFromMs * 0.5), token);
+                        await DelayWithJitter(token);
                         continue;
                     }
 
@@ -233,8 +237,8 @@ namespace MangaDownloader.Sites
                     var files = await BackOffPolling.PollAsync(
                             () => DownloadBranchAsync(downloadMeta, contentByBranch, token),
                             status => status is not null,
-                            maxAttempts: 20,
-                            initialDelay: TimeSpan.FromSeconds(1),
+                            maxAttempts: _Options.Download.RequestRetries,
+                            initialDelay: TimeSpan.FromSeconds(_Options.Download.RequestInitialTimeoutSeconds),
                             maxDelay: TimeSpan.FromSeconds(20),
                             token);
 
@@ -250,9 +254,7 @@ namespace MangaDownloader.Sites
                     var chapterPack = PackFiles(convertedFiles);
                     await ArchiveAsync(contentByBranch, chapterPack, token);
 
-                    var jitter = Random.Shared.NextDouble() * 0.4 - 0.2;
-
-                    await Task.Delay(TimeSpan.FromMilliseconds(_Options.Download.ChapterDelayFromMs * (1 + jitter)), token);
+                    await DelayWithJitter(token);
                 }
             }
         }
@@ -262,28 +264,31 @@ namespace MangaDownloader.Sites
             var title = await BackOffPolling.PollAsync(
                     () => _Client.GetTitleAsync(url, token),
                     status => status is not null,
-                    maxAttempts: 100,
-                    initialDelay: TimeSpan.FromSeconds(1),
-                    maxDelay: TimeSpan.FromSeconds(10),
+                    maxAttempts: _Options.Download.RequestRetries,
+                    initialDelay: TimeSpan.FromSeconds(_Options.Download.RequestInitialTimeoutSeconds),
+                    maxDelay: TimeSpan.FromSeconds(_Options.Download.RequestMaxTimeoutSeconds),
                     token);
 
             Console.WriteLine($"Manga: {title}");
+            await DelayWithJitter(token);
 
             var meta = await BackOffPolling.PollAsync(
                     () => _Client.GetMetaAsync(url, token),
                     status => status is not null,
-                    maxAttempts: 100,
-                    initialDelay: TimeSpan.FromSeconds(1),
-                    maxDelay: TimeSpan.FromSeconds(10),
+                    maxAttempts: _Options.Download.RequestRetries,
+                    initialDelay: TimeSpan.FromSeconds(_Options.Download.RequestInitialTimeoutSeconds),
+                    maxDelay: TimeSpan.FromSeconds(_Options.Download.RequestMaxTimeoutSeconds),
                     token);
+            await DelayWithJitter(token);
 
             var chapters = await BackOffPolling.PollAsync(
                     () => _Client.GetChaptersV2Async(url, title, token),
                     status => status is not null,
-                    maxAttempts: 100,
-                    initialDelay: TimeSpan.FromSeconds(1),
-                    maxDelay: TimeSpan.FromSeconds(10),
+                    maxAttempts: _Options.Download.RequestRetries,
+                    initialDelay: TimeSpan.FromSeconds(_Options.Download.RequestInitialTimeoutSeconds),
+                    maxDelay: TimeSpan.FromSeconds(_Options.Download.RequestMaxTimeoutSeconds),
                     token);
+            await DelayWithJitter(token);
 
             _StateWriter.SetSourceChapters(
                 title,
@@ -334,15 +339,16 @@ namespace MangaDownloader.Sites
                 var contentByBranch = await BackOffPolling.PollAsync(
                         () => _Client.GetChapterV2Async(url, chapter, branch, token),
                         status => status is not null,
-                        maxAttempts: 100,
-                        initialDelay: TimeSpan.FromSeconds(1),
-                        maxDelay: TimeSpan.FromSeconds(10),
+                        maxAttempts: _Options.Download.RequestRetries,
+                        initialDelay: TimeSpan.FromSeconds(_Options.Download.RequestInitialTimeoutSeconds),
+                        maxDelay: TimeSpan.FromSeconds(_Options.Download.RequestMaxTimeoutSeconds),
                         token);
+                await DelayWithJitter(token);
 
                 if (contentByBranch.Pages.Count == 0 || contentByBranch.IsOpen == false)
                 {
                     Console.WriteLine($"There is no pages for {chapter.Name} {chapter.Volume}-{chapter.Number}({chapter.NumberRaw}), is chapter open '{contentByBranch.IsOpen}'");
-                    await Task.Delay(TimeSpan.FromMilliseconds(_Options.Download.ChapterDelayFromMs * 0.5), token);
+                    await DelayWithJitter(token);
                     continue;
                 }
 
@@ -358,8 +364,8 @@ namespace MangaDownloader.Sites
                 var files = await BackOffPolling.PollAsync(
                         () => DownloadBranchAsync(meta, contentByBranch, token),
                         status => status is not null,
-                        maxAttempts: 20,
-                        initialDelay: TimeSpan.FromSeconds(1),
+                        maxAttempts: _Options.Download.RequestRetries,
+                        initialDelay: TimeSpan.FromSeconds(_Options.Download.RequestInitialTimeoutSeconds),
                         maxDelay: TimeSpan.FromSeconds(20),
                         token);
 
@@ -375,8 +381,7 @@ namespace MangaDownloader.Sites
                 var chapterPack = PackFiles(convertedFiles);
                 await ArchiveAsync(contentByBranch, chapterPack, token);
 
-                var jitter = Random.Shared.NextDouble() * 0.4 - 0.2;
-                await Task.Delay(TimeSpan.FromMilliseconds(_Options.Download.ChapterDelayFromMs * (1 + jitter)), token);
+                await DelayWithJitter(token);
             }
         }
 
@@ -432,6 +437,15 @@ namespace MangaDownloader.Sites
             });
 
             await _Writer.WriteAsync(content, chapterPack, cbzProgress, token);
+        }
+
+        async Task DelayWithJitter(CancellationToken token)
+        {
+            if (_Options.Download.EnableJitterDelay)
+            {
+                var jitter = Random.Shared.NextDouble() * 0.4 - 0.2;
+                await Task.Delay(TimeSpan.FromMilliseconds(_Options.Download.DelayMilliseconds * (1 + jitter)), token);
+            }
         }
 
         bool IsBranchDownloaded(MangaLibChapter chapter, MangaBranch branch)

@@ -61,8 +61,8 @@ namespace MangaDownloader
             if (options.Image.MaxConcurrency <= 0)
                 throw new InvalidOperationException($"{nameof(options.Download.MaxConcurrency)} cannot be negative");
 
-            if (options.Download.Retries < 0)
-                throw new InvalidOperationException($"{nameof(options.Download.Retries)} cannot be negative");
+            if (options.Download.PageDownloadRetries < 0)
+                throw new InvalidOperationException($"{nameof(options.Download.PageDownloadRetries)} cannot be negative");
 
             if (options.Image.Quality is < 1 or > 100)
                 throw new InvalidOperationException($"{nameof(options.Image.Quality)} must be between 1 and 100");

@@ -55,9 +55,9 @@ public class MangaStateWriter
         var title = await BackOffPolling.PollAsync(
                 () => _Client.GetTitleAsync(url, token),
                 status => status is not null,
-                maxAttempts: 100,
-                initialDelay: TimeSpan.FromSeconds(1),
-                maxDelay: TimeSpan.FromSeconds(10),
+                maxAttempts: _Options.Download.RequestRetries,
+                initialDelay: TimeSpan.FromSeconds(_Options.Download.RequestInitialTimeoutSeconds),
+                maxDelay: TimeSpan.FromSeconds(_Options.Download.RequestMaxTimeoutSeconds),
                 token);
 
         Console.WriteLine($"Manga: {title}");
@@ -65,23 +65,23 @@ public class MangaStateWriter
         var meta = await BackOffPolling.PollAsync(
                 () => _Client.GetMetaAsync(url, token),
                 status => status is not null,
-                maxAttempts: 100,
-                initialDelay: TimeSpan.FromSeconds(1),
-                maxDelay: TimeSpan.FromSeconds(10),
+                maxAttempts: _Options.Download.RequestRetries,
+                initialDelay: TimeSpan.FromSeconds(_Options.Download.RequestInitialTimeoutSeconds),
+                maxDelay: TimeSpan.FromSeconds(_Options.Download.RequestMaxTimeoutSeconds),
                 token);
 
         var chapters = await BackOffPolling.PollAsync(
                 () => _Client.GetChaptersV2Async(url, title, token),
                 status => status is not null,
-                maxAttempts: 100,
-                initialDelay: TimeSpan.FromSeconds(1),
-                maxDelay: TimeSpan.FromSeconds(10),
+                maxAttempts: _Options.Download.RequestRetries,
+                initialDelay: TimeSpan.FromSeconds(_Options.Download.RequestInitialTimeoutSeconds),
+                maxDelay: TimeSpan.FromSeconds(_Options.Download.RequestMaxTimeoutSeconds),
                 token);
 
         SetMangaStatus(title, chapters, meta);
 
         var jitter = Random.Shared.NextDouble() * 0.4 - 0.2;
-        await Task.Delay(TimeSpan.FromMilliseconds(_Options.Download.ChapterDelayFromMs * (1 + jitter)), token);
+        await Task.Delay(TimeSpan.FromMilliseconds(_Options.Download.DelayMilliseconds * (1 + jitter)), token);
     }
 
     private void SetMangaStatus(string title, IReadOnlyList<MangaLibChapter> chapters, MangaLibMeta status)

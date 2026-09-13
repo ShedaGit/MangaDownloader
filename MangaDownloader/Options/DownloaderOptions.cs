@@ -118,10 +118,17 @@ namespace MangaDownloader.Options
 
         public int MaxConcurrency { get; set; } = 4;
 
-        public int Retries { get; set; } = 4;
+        public int PageDownloadRetries { get; set; } = 4;
 
-        public int ChapterDelayFromMs { get; set; } = 1500;
-        public int ChapterDelayToMs { get; set; } = 3000;
+        public int RequestInitialTimeoutSeconds { get; set; } = 1;
+
+        public int RequestMaxTimeoutSeconds { get; set; } = 10;
+
+        public int RequestRetries { get; set; } = 20;
+
+        public int DelayMilliseconds { get; set; } = 1500;
+
+        public bool EnableJitterDelay { get; set; } = true;
     }
 
     public sealed class ImageOptions
