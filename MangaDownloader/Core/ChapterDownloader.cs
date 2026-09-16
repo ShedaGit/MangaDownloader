@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics.CodeAnalysis;
+using System.Net;
 using MangaDownloader.Extensions;
 using MangaDownloader.Models;
 using MangaDownloader.Options;
@@ -11,7 +12,12 @@ namespace MangaDownloader.Core
         readonly DownloadOptions _Options;
         readonly ApiOptions _ApiOptions;
         readonly object _lock = new();
-
+        readonly static HashSet<HttpStatusCode> _Fallback = [
+                HttpStatusCode.NotFound,
+                HttpStatusCode.BadRequest,
+                HttpStatusCode.InternalServerError,
+                HttpStatusCode.GatewayTimeout
+            ];
         public ChapterDownloader(HttpClient httpClient, DownloadOptions download, ApiOptions apiOptions)
         {
             _HttpClient = httpClient;
@@ -95,6 +101,7 @@ namespace MangaDownloader.Core
 
             for (var attempt = 0; attempt <= _Options.PageDownloadRetries; attempt++)
             {
+                HttpStatusCode? status = null;
                 try
                 {
                     using var request = new HttpRequestMessage(
@@ -107,6 +114,8 @@ namespace MangaDownloader.Core
                         request,
                         HttpCompletionOption.ResponseHeadersRead,
                         cancellationToken);
+
+                    status = response.StatusCode;
 
                     response.EnsureSuccessStatusCode();
 
@@ -131,7 +140,12 @@ namespace MangaDownloader.Core
                         Console.WriteLine("No internet access.");
                     }
 
-                    if (hasInternet && ((attempt > 2 && (ex.Message.Contains("500 (Internal Server Error).")) || ex.Message.Contains("504 (Connection Timed Out)."))))
+                    if (hasInternet && endpoint.ImageFallbackServer is not null && url.Contains(endpoint.ImageFallbackServer) && status == HttpStatusCode.NotFound)
+                    {
+                        return await Task.FromResult<byte[]>([]);
+                    }
+
+                    if (hasInternet && status is not null && attempt > 2 && _Fallback.Contains(status.NotNull()))
                     {
                         var fallbackServer = url.Replace(endpoint.ImageServer, endpoint.ImageFallbackServer);
 
