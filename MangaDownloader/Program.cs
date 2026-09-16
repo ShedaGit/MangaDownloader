@@ -84,6 +84,7 @@ namespace MangaDownloader
                     Options.BasePipeline.ArchiveConversion => archConv.ConvertAsync(token),
                     Options.BasePipeline.ImageConversion => throw new NotImplementedException(),
                     Options.BasePipeline.UpdateState => stateService.UpdateStateAsync(token),
+                    Options.BasePipeline.UpdateStateByUrl => stateService.UpdateStateByUrlAsync(token),
                     _ => throw new NotSupportedException($"{options.Pipeline} is not supported"),
                 };
 

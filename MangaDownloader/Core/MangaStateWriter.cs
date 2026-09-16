@@ -87,7 +87,6 @@ public class MangaStateWriter
     public async Task UpdateStateAsync(CancellationToken token = default)
     {
         var states = _StateWriter.GetMangaStates()
-            .Where(s => s.Title.Contains("Возвращение гончей железной крови"))
             .ToList();
 
         foreach (var downloadedManga in states)

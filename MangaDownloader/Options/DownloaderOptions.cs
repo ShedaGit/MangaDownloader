@@ -33,7 +33,8 @@ namespace MangaDownloader.Options
         DownloadMissing,
         ArchiveConversion,
         ImageConversion,
-        UpdateState
+        UpdateState,
+        UpdateStateByUrl
     }
 
     public sealed class MangaOptions
