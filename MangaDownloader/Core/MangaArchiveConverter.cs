@@ -149,6 +149,8 @@ namespace MangaDownloader.Core
 
         async Task ConvertByVolumeAsync(IReadOnlyList<string> files, string outputDirectoryByManga, CancellationToken cancellationToken)
         {
+            Console.WriteLine($"Processing {outputDirectoryByManga}");
+
             var groups =
                 BuildVolumeGroups(files);
 
