@@ -265,17 +265,24 @@ namespace MangaDownloader.Core
 
             using var outputArchive = new ZipArchive(outputStream, ZipArchiveMode.Create);
 
-            foreach (var chapter in group.Files)
+            var chapters = group.Files
+                .OrderBy(x => x.Chapter.Number ?? double.MaxValue)
+                .ThenBy(
+                    x => Path.GetFileNameWithoutExtension(x.File),
+                    StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            for (var i = 0; i < chapters.Count; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                await AppendArchiveAsync(chapter, outputArchive, cancellationToken);
+                await AppendArchiveAsync(chapters[i], outputArchive, i + 1, cancellationToken);
             }
 
             Console.WriteLine($"Saved: {outputPath}");
         }
 
-        async Task AppendArchiveAsync(ChapterFile chapter, ZipArchive outputArchive, CancellationToken cancellationToken)
+        async Task AppendArchiveAsync(ChapterFile chapter, ZipArchive outputArchive, int chapterIndex, CancellationToken cancellationToken)
         {
             await using var inputStream =
                 new FileStream(
@@ -288,7 +295,9 @@ namespace MangaDownloader.Core
 
             using var inputArchive = new ZipArchive(inputStream, ZipArchiveMode.Read);
 
-            var archiveName = Path.GetFileNameWithoutExtension(chapter.File);
+            var chapterName = Path.GetFileNameWithoutExtension(chapter.File);
+
+            var archiveName = $"{chapterIndex:D4} - {chapterName}".Sanitize();
 
             foreach (var entry in GetImageEntries(inputArchive))
             {
