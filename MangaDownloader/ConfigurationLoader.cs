@@ -44,7 +44,7 @@ namespace MangaDownloader
                 if (options.ArchiveConverter.InputDirectory.IsNullOrWhiteSpace())
                     throw new InvalidOperationException($"{nameof(options.ArchiveConverter.InputDirectory)} cannot be empty.");
 
-                if (Directory.Exists(options.ArchiveConverter.InputDirectory))
+                if (false == Directory.Exists(options.ArchiveConverter.InputDirectory))
                     throw new InvalidOperationException($"{nameof(options.ArchiveConverter.InputDirectory)} folder does not exists.");
 
                 if (options.ArchiveConverter.OutputExtension.IsNullOrWhiteSpace())
