@@ -216,13 +216,12 @@ namespace MangaDownloader.Core
 
         IReadOnlyList<VolumeGroup> BuildGroupsByChapterCount(IReadOnlyList<string> files)
         {
-            var chapters = files
-                .Select(file =>
+            var chapters = OrderChapters(
+                files.Select(file =>
                 {
                     var name = Path.GetFileNameWithoutExtension(file);
                     return new ChapterFile(file, ChapterNameParser.Parse(name));
-                })
-                .OrderBy(x => x.Chapter.Number)
+                }))
                 .ToArray();
 
             var groups = new List<VolumeGroup>();
@@ -246,6 +245,16 @@ namespace MangaDownloader.Core
             return groups;
         }
 
+        static IOrderedEnumerable<ChapterFile> OrderChapters(IEnumerable<ChapterFile> chapters)
+        {
+            return chapters
+                .OrderBy(x => x.Chapter.Number is null)
+                .ThenBy(x => x.Chapter.Number)
+                .ThenBy(
+                    x => Path.GetFileNameWithoutExtension(x.File),
+                    StringComparer.OrdinalIgnoreCase);
+        }
+
         async Task ConvertVolumeAsync(VolumeGroup group, string outputDirectoryByManga, CancellationToken cancellationToken)
         {
             var volumeName = $"Volume {group.Volume}";
@@ -265,14 +274,9 @@ namespace MangaDownloader.Core
 
             using var outputArchive = new ZipArchive(outputStream, ZipArchiveMode.Create);
 
-            var chapters = group.Files
-                .OrderBy(x => x.Chapter.Number ?? double.MaxValue)
-                .ThenBy(
-                    x => Path.GetFileNameWithoutExtension(x.File),
-                    StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            var chapters = OrderChapters(group.Files).ToArray();
 
-            for (var i = 0; i < chapters.Count; i++)
+            for (var i = 0; i < chapters.Length; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -390,6 +394,13 @@ namespace MangaDownloader.Core
          * 2 - 9
          * Volume 1 Chapter 4
          * Vol. 2 - Chapter 9
+         *
+         * Chapter numbers:
+         *
+         * 52
+         * 52,1
+         * 52,10
+         * 52.10
          */
 
         public static ParsedChapter Parse(string name)
@@ -400,32 +411,64 @@ namespace MangaDownloader.Core
                 return new ParsedChapter(null, ExtractChapterNumber(name));
 
             var volume = match.Groups["volume"].Value;
-
             var chapter = match.Groups["chapter"].Value;
 
-            return new ParsedChapter(volume, ParseDouble(chapter));
+            return new ParsedChapter(
+                volume,
+                ParseChapterNumber(chapter));
         }
 
-        static double? ExtractChapterNumber(string name)
+        static ChapterNumber? ExtractChapterNumber(string name)
         {
-            var matches = Regex.Matches(name, @"(?<!\d)(\d+(?:[.,]\d+)?)(?!\d)");
+            var matches = Regex.Matches(
+                name,
+                @"(?<!\d)(\d+(?:[.,]\d+)?)(?!\d)");
 
             if (matches.Count == 0)
                 return null;
 
             var value = matches[^1].Groups[1].Value;
 
-            return ParseDouble(value);
+            return ParseChapterNumber(value);
         }
 
-        static double? ParseDouble(string value)
+        static ChapterNumber ParseChapterNumber(string value)
         {
-            return double.TryParse(value.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var result)
-                ? result
-                : null;
+            var separatorIndex = value.IndexOf(',');
+
+            if (separatorIndex < 0)
+                separatorIndex = value.IndexOf('.');
+
+            var mainText = separatorIndex >= 0
+                ? value[..separatorIndex]
+                : value;
+
+            var partText = separatorIndex >= 0
+                ? value[(separatorIndex + 1)..]
+                : "0";
+
+            if (!int.TryParse(
+                    mainText,
+                    System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    out var main))
+            {
+                throw new ArgumentException($"Unable to parse string {value} to main part {mainText}");
+            }
+
+            if (!int.TryParse(
+                    partText,
+                    System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    out var part))
+            {
+                throw new ArgumentException($"Unable to parse string {value} to partition {partText}");
+            }
+
+            return new ChapterNumber(main, part);
         }
 
-        [GeneratedRegex(@"(?<!\d)(?<volume>\d+)\s*[-–—]\s*(?:chapter\s*)?(?<chapter>\d+(?:[.,]\d+)?)", RegexOptions.IgnoreCase)]
+        [GeneratedRegex(@"(?<!\d)(?:volume\s*|vol\.?\s*)?(?<volume>\d+)\s*(?:[-–—]\s*(?:chapter\s*)?|\s+chapter\s*)(?<chapter>\d+(?:[.,]\d+)?)(?!\d)", RegexOptions.IgnoreCase)]
         private static partial Regex VolumeChapterRegex();
     }
 }
