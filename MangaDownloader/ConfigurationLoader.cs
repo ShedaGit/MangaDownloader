@@ -18,7 +18,7 @@ namespace MangaDownloader
                     "appsettings.local.json",
                     optional: true,
                     reloadOnChange: false)
-                .AddEnvironmentVariables("MANGA_")
+                .AddEnvironmentVariables()
                 .AddCommandLine(args)
                 .Build();
 
