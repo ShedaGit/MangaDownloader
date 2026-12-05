@@ -36,6 +36,7 @@ namespace MangaDownloader.Sites
             _StateWriter = stateWriter;
         }
 
+        [Obsolete($"Use {nameof(DownloadByEndpoint)} instead.")]
         public async Task DownloadAsync(CancellationToken token = default)
         {
             try

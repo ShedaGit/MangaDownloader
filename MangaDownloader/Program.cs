@@ -1,21 +1,24 @@
-﻿using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
-using System.IO.Compression;
+﻿using MangaDownloader.Core;
+using MangaDownloader.Extensions;
+using MangaDownloader.Models;
+using MangaDownloader.Sites;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Text.RegularExpressions;
-using MangaDownloader.Core;
-using MangaDownloader.Extensions;
-using MangaDownloader.Models;
-using MangaDownloader.Sites;
-using MangaDownloader.Tests;
 
 namespace MangaDownloader
 {
     internal class Program
     {
+        static readonly JsonSerializerOptions _JsonOptions = new()
+        {
+            WriteIndented = true,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        };
+
         static async Task Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
@@ -36,18 +39,11 @@ namespace MangaDownloader
 
                 var archConv = new MangaArchiveConverter(options.ArchiveConverter);
 
-                JsonSerializerOptions JsonOptions = new()
-                {
-                    WriteIndented = true,
-                    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-                    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-                    Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-                };
 
                 if (File.Exists(options.StateFilePath))
                 {
                     var cont = File.ReadAllText(options.StateFilePath);
-                    options.State = JsonSerializer.Deserialize<DownloadState>(cont, JsonOptions).NotNull();
+                    options.State = JsonSerializer.Deserialize<DownloadState>(cont, _JsonOptions).NotNull();
                 }
                 else
                 {
@@ -61,13 +57,9 @@ namespace MangaDownloader
                     Timeout = TimeSpan.FromSeconds(300)
                 };
 
-
                 if (false == Directory.Exists("logs"))
                     Directory.CreateDirectory("logs");
 
-                //var title = "https://a.zazaza.me/eche_razok_";
-
-                //var book = GetBook(title, 31);
 
                 using var stateWriter = new DownloadStateWriter(options.StateFilePath, options.Archive.OutputDirectory);
 
@@ -77,9 +69,9 @@ namespace MangaDownloader
 
                 var task = options.Pipeline switch
                 {
-                    Options.BasePipeline.Download => downloadService.DownloadAsync(token),
-                    Options.BasePipeline.DownloadV2 => downloadService.DownloadByEndpoint(token),
-                    //Options.BasePipeline.DownloadZazaza => zazazaService.DownloadMangaAsync(book, outputDirectory: @"C:\Users\Daniel\Downloads\MangaZazaza", maxWorkers: 8, cancellationToken: token),
+                    //Options.BasePipeline.Download => downloadService.DownloadAsync(token),
+                    Options.BasePipeline.Download => downloadService.DownloadByEndpoint(token),
+                    //Options.BasePipeline.DownloadZazaza => zazazaService.DownloadMangaAsync(book, outputDirectory: "output", maxWorkers: 8, cancellationToken: token),
                     Options.BasePipeline.DownloadMissing => downloadService.DownloadMissing(token),
                     Options.BasePipeline.ArchiveConversion => archConv.ConvertAsync(token),
                     Options.BasePipeline.ImageConversion => throw new NotImplementedException(),
@@ -87,7 +79,6 @@ namespace MangaDownloader
                     Options.BasePipeline.UpdateStateByUrl => stateService.UpdateStateByUrlAsync(token),
                     _ => throw new NotSupportedException($"{options.Pipeline} is not supported"),
                 };
-
 
                 Console.WriteLine("Starting service.");
                 var start = DateTime.UtcNow;
