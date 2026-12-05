@@ -206,7 +206,7 @@ namespace MangaDownloader.Sites
                 {
                     if (IsBranchDownloaded(chapter, branch))
                     {
-                        Console.WriteLine($"Chapter {chapter.Volume}-{chapter.Number} {chapter.Name} already exists, skipping.");
+                        Console.WriteLine($"Chapter {chapter.Volume}-{chapter.NumberRaw} {chapter.Name} already exists, skipping.");
                         continue;
                     }
 
