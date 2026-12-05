@@ -76,11 +76,6 @@ namespace MangaDownloader.Core
 
         async Task ConvertByArchiveAsync(IReadOnlyList<string> files, string outputDirectoryByManga, CancellationToken cancellationToken)
         {
-            foreach (var item in files)
-            {
-                await ConvertSingleArchiveAsync(item, outputDirectoryByManga, cancellationToken);
-            }
-
             using var semaphore =
                 new SemaphoreSlim(_Options.MaxConcurrency);
 
